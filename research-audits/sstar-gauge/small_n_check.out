@@ -1,0 +1,12 @@
+triangle: N=3 vars dim=8 |F|=3 rank=4<= 4 checks=True beta=1 gamma=1: action=21/5 const=3/2 zero=1
+triangle: N=3 vars dim=8 |F|=3 rank=4<= 4 checks=True beta=1 gamma=4: action=24/5 const=3 zero=4
+triangle: N=3 vars dim=8 |F|=3 rank=4<= 4 checks=True beta=1/10 gamma=1: action=3/5 const=3/5 zero=1
+C4: N=4 vars dim=16 |F|=4 rank=5<= 5 checks=True beta=1 gamma=1: action=31/6 const=3/2 zero=1
+C4: N=4 vars dim=16 |F|=4 rank=5<= 5 checks=True beta=1 gamma=4: action=17/3 const=3 zero=4
+C4: N=4 vars dim=16 |F|=4 rank=5<= 5 checks=True beta=1/10 gamma=1: action=2/3 const=3/5 zero=1
+K4: N=6 vars dim=64 |F|=4 rank=5<= 5 checks=True beta=1 gamma=1: action=31/6 const=3/2 zero=1
+K4: N=6 vars dim=64 |F|=4 rank=5<= 5 checks=True beta=1 gamma=4: action=17/3 const=3 zero=4
+K4: N=6 vars dim=64 |F|=4 rank=5<= 5 checks=True beta=1/10 gamma=1: action=2/3 const=3/5 zero=1
+K3,3: N=9 vars dim=512 |F|=6 rank=7<= 7 checks=True beta=1 gamma=1: action=57/8 const=3/2 zero=1
+K3,3: N=9 vars dim=512 |F|=6 rank=7<= 7 checks=True beta=1 gamma=4: action=15/2 const=3 zero=4
+K3,3: N=9 vars dim=512 |F|=6 rank=7<= 7 checks=True beta=1/10 gamma=1: action=33/40 const=3/5 zero=1
