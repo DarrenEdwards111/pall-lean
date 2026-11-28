@@ -20,6 +20,9 @@ import PallLean.SignedObserverHandshakeExamples
 import PallLean.SignedObserverMachineReplay
 import PallLean.SignedMinorPACCertificate
 import PallLean.SignedMinorPACPrediction
+import PallLean.SignedMinorSATQueries
+import PallLean.SignedMinorThresholdPrediction
+import PallLean.SignedMinorDeciderTransfer
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -96,8 +99,24 @@ least total squared error is the codimension of the shared space.
 `SignedMinorPACPrediction.polynomial_dimension_prediction_gain` shows
 that even the fractional improvement over predicting zero is eventually
 smaller than every fixed inverse power of the input length at polynomial
-dimension. SAT correctness concerns one decision bit per input. Deriving
-this coordinate accuracy from decisions is a separate proof obligation.
+dimension.
+
+One canonically encoded signed SAT query of length at most the square of
+the original input length returns each normalized coefficient
+(`SignedMinorSATQueries.query_normalized_coefficient`, `probe_budget`).
+Querying only a fixed set of r reference columns attains the best possible
+squared-error gain r/R at rank r (`SignedMinorSATQueries.referencePrediction_loss`).
+The whole matrix of exact responses has full rank. The sign of a score
+in just one more dimension than the packing size also gives every support
+bit, with margin at least `1 / (4k - 1)` between the score and zero
+(`SignedMinorThresholdPrediction.common_minor_threshold`).
+
+`SignedMinorDeciderTransfer.transfer_iff_no_signed_decider` quantifies over
+all signed formulas and allows different predictors and spaces at every
+size. Deriving inverse-polynomial gain in the given dimension budget from
+an ordinary machine's correctness would exclude all such machines.
+`one_query_test` exhibits the distinction with a circuit that can query a
+signed SAT oracle on the whole input at unit query cost.
 -/
 
 namespace PallLean.Paper93.DeepMath
