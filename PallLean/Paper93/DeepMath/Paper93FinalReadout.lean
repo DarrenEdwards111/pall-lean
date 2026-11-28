@@ -8,7 +8,8 @@ import PallLean.Paper93.DeepMath.PathB.ComputationalDepthLowActionStrictPort
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBridge
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
 import PallLean.GodMoveBooleanRowRank
-import PallLean.SignedTranslatedSheetMinor
+import PallLean.SignedTseitinOneBit
+import PallLean.CookLevinLiteralWitness
 
 /-!
 # Paper §28.3/§40 Final Readout
@@ -25,6 +26,13 @@ The same gap holds when the rows are evaluated on the Boolean cube, by
 `GodMoveBooleanRowRank.gate_rank_zero_and_sheet_superpolynomial`.
 `PallLean.SignedTranslatedSheetMinor.tseitin_translated_minor` gives the
 binomial coefficient minor on the translated signed Tseitin family.
+
+The original odd-charge formulas have zero satisfaction characteristic
+polynomial by `SignedTseitinDecision.characteristic_zero`.
+`SignedTseitinOneBit.same_minor_neighbors` exhibits the same coefficient
+matrix on a satisfiable one-bit neighbor, at every derivative order.
+`SignedTseitinOneBit.decider_separates_neighbors` proves that a correct
+signed SAT machine gives opposite answers on the two words.
 -/
 
 namespace PallLean.Paper93.DeepMath
