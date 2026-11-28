@@ -43,24 +43,18 @@ def ThreeCNF.IsSatisfiable (φ : ThreeCNF) : Prop :=
 def ThreeCNF.encodingSize (φ : ThreeCNF) : ℕ :=
   φ.numVars + 3 * φ.clauses.length
 
-/-- Semantic predicate: the DTM M decides 3-SAT.
-
-M decides 3-SAT if for every 3-CNF formula φ whose encoding fits
-within M's time bound at some input size n:
-- If φ is satisfiable, then M accepts some encoding of φ of length n.
-- If φ is unsatisfiable, then M does not accept any input of length n
-  that encodes φ.
-
-The fields use the DTM execution semantics from TuringMachine.lean
-(`accepts`), making `DecidesSAT M` genuinely load-bearing: it constrains
-M's transition function to correctly classify 3-SAT instances. -/
+/-- Legacy decider predicate for the positive clauses of `ThreeCNF`.
+The all-true assignment satisfies each such formula. The first field asks
+for an accepted word of the given length, with no encoding relation between
+the word and the formula. The second field has an impossible premise.
+The signed interface `SignedDTMDecidesSAT` tests a specified input encoding. -/
 structure DecidesSAT (M : DTM) : Prop where
-  /-- For satisfiable formulas, M accepts a valid encoding. -/
+  /-- For a satisfiable formula, some word of the given length is accepted. -/
   accepts_sat : ∀ (φ : ThreeCNF) (n : ℕ) (hn : n ≥ 1),
     φ.encodingSize ≤ n →
     φ.IsSatisfiable →
     ∃ (input : Fin n → Bool), accepts M n hn input
-  /-- For unsatisfiable formulas, M does not accept any encoding. -/
+  /-- An unsatisfiable formula would force every word of that length to be nonaccepted. -/
   rejects_unsat : ∀ (φ : ThreeCNF) (n : ℕ) (hn : n ≥ 1),
     φ.encodingSize ≤ n →
     ¬ φ.IsSatisfiable →

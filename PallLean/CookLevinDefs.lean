@@ -197,9 +197,9 @@ theorem adjConstraintList_length (N : ℕ) (hN : N ≥ 1) :
 These constraints encode a skeleton of M's transition function into the
 compiled polynomial. For each state q and consecutive variable pair (i, i+1),
 we add a constraint whose coefficient is extracted from M.transition(q, false).
-This makes the compiled polynomial genuinely depend on M's transition function,
-which is essential for the NP-side axiom: the polynomial of a 3-SAT decider
-has different structure from the polynomial of an arbitrary DTM. -/
+The coefficient records the destination state on that symbol. The write bit,
+head direction, and transitions on true symbols can vary while producing the
+same compiled polynomial and partition (`CookLevinAcceptingClone.compiledPoly_clone`). -/
 
 /-- Transition coefficient: extract a rational number from M's transition at state q.
     Uses the new-state index from M.transition q false as the coefficient. -/
