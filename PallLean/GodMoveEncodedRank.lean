@@ -1,4 +1,5 @@
 import PallLean.GodMoveActiveUnitMinor
+import PallLean.GodMoveInclusiveDegree
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthSignedThreeCNFBitCodec
 import PallLean.BinomialBound2
 
@@ -76,6 +77,33 @@ theorem gate_rank_zero_and_sheet_superpolynomial (d m : ℕ) (hm : 2 ^ (12*d + 2
   exact ⟨gate_rank_zero κ κ hκ B,
     hlower.trans_le (GodMoveActiveUnitMinor.choose_le_rank_units m κ κ)⟩
 
+/-- If rows of all orders up to the logarithmic cutoff are included, the
+source rank is polynomial in the input bit length. The same extracted
+sheet still exceeds every fixed power of that length. -/
+theorem inclusive_gate_and_sheet_bounds (d m : ℕ) (hm : 2 ^ (12*d + 20) ≤ m)
+    (B : BlockPartition ((units m).numVars + (units m).clauses.length +
+      ((units m).clauses.length + 1) + 1)) :
+    let κ := Nat.log 2 (bitLength m)
+    mlBlockedSpdpRankInc B κ κ (rename wireIndex (constraint (units m))) ≤ (bitLength m)^64 ∧
+      (bitLength m)^d < mlBlockedSpdpRankInc (coordinateBlocks m) κ κ (sheet (units m) (fun _ => 1)) := by
+  let κ := Nat.log 2 (bitLength m)
+  have hm20 : 2^20 ≤ m :=
+    (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 20 ≤ 12*d+20)).trans hm
+  have hm100 : 100 ≤ m := by omega
+  have hbits := (length_bounds m hm100).1
+  have hw : (units m).numVars + (units m).clauses.length + ((units m).clauses.length + 1) + 1 + 1
+      ≤ (bitLength m)^2 := by
+    simp only [units, SignedThreeCNFIndex.aliceClauses, List.length_ofFn]
+    exact (show m + m + (m+1) + 1 + 1 ≤ m^2 by nlinarith [Nat.mul_le_mul_right m hm100]).trans
+      (Nat.pow_le_pow_left hbits _)
+  constructor
+  · exact (GodMoveInclusiveDegree.rankInc_le B κ κ 16 _ ((totalDegree_rename_le wireIndex _).trans
+      (constraint_degree (units m)))).trans
+      ((Nat.pow_le_pow_left hw (2*16)).trans_eq (pow_mul ..).symm)
+  · exact (gate_rank_zero_and_sheet_superpolynomial d m hm B).2.trans_le
+      (mlBlockedSpdpRank_le_mlBlockedSpdpRankInc _ _ _ _)
+
 end GodMoveEncodedRank
 
 #print axioms GodMoveEncodedRank.gate_rank_zero_and_sheet_superpolynomial
+#print axioms GodMoveEncodedRank.inclusive_gate_and_sheet_bounds

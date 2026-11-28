@@ -7,12 +7,24 @@ import PallLean.Paper93.DeepMath.Paper93MasterTheorem
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthLowActionStrictPort
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBridge
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
+import PallLean.GodMoveBooleanRowRank
+import PallLean.SignedTranslatedSheetMinor
 
 /-!
 # Paper §28.3/§40 Final Readout
 
 This module imports all the headline theorems and provides a single sanity-check result
 confirming the formalization compiles end-to-end.
+
+For signed clauses, `GodMoveProductGateExtraction.exists_extension_iff` recovers
+the graph of the whole product using one accumulator per clause.
+`GodMoveEncodedRank.gate_rank_zero_and_sheet_superpolynomial` shows that this
+operation can increase blocked shifted-derivative rank from zero to above
+every fixed power of the input length at logarithmic derivative order.
+The same gap holds when the rows are evaluated on the Boolean cube, by
+`GodMoveBooleanRowRank.gate_rank_zero_and_sheet_superpolynomial`.
+`PallLean.SignedTranslatedSheetMinor.tseitin_translated_minor` gives the
+binomial coefficient minor on the translated signed Tseitin family.
 -/
 
 namespace PallLean.Paper93.DeepMath
