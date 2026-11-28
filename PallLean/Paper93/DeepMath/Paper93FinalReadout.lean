@@ -23,6 +23,9 @@ import PallLean.SignedMinorPACPrediction
 import PallLean.SignedMinorSATQueries
 import PallLean.SignedMinorThresholdPrediction
 import PallLean.SignedMinorDeciderTransfer
+import PallLean.SignedDiagonalObserverEnergy
+import PallLean.SignedDiagonalQueries
+import PallLean.SignedMinorDiagonalMask
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -117,6 +120,24 @@ size. Deriving inverse-polynomial gain in the given dimension budget from
 an ordinary machine's correctness would exclude all such machines.
 `one_query_test` exhibits the distinction with a circuit that can query a
 signed SAT oracle on the whole input at unit query cost.
+
+On the Boolean assignment cube, each signed clause is a commuting diagonal
+projection. Their product applied to the fixed all-ones vector is nonzero
+exactly on satisfiable formulas (`SignedDiagonalObserver.allOnes_survives_iff`).
+Among fixed unit inputs the optimal guaranteed squared output norm is
+`2⁻ⁿ` on satisfiable formulas (`SignedDiagonalObserverEnergy.best_guaranteed_energy`).
+A machine that decides all signed inputs can use its decision-to-search
+queries to select a unit basis vector with output norm one on every
+yes-instance (`SignedDiagonalObserver.recovered_state_norm`).
+On the unsatisfiable signed Tseitin instances the assignment diagonal is
+zero while the SPDP minor exceeds every fixed polynomial in encoded length
+(`SignedDiagonalObserver.zero_diagonal_large_minor`).
+The exact deterministic query cost of reading individual assignment entries
+is `2^n`, even on a family with linear-size circuits on its formula bits
+(`SignedDiagonalQueries.diagonal_queries_and_wire_circuit`).
+On the selected SPDP minor, retaining the diagonal of a matrix of rank at
+most one already gives the full signed coefficient matrix
+(`SignedMinorDiagonalMask.common_minor_mask`).
 -/
 
 namespace PallLean.Paper93.DeepMath
