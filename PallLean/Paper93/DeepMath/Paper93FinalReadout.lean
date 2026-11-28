@@ -26,6 +26,7 @@ import PallLean.SignedMinorDeciderTransfer
 import PallLean.SignedDiagonalObserverEnergy
 import PallLean.SignedDiagonalQueries
 import PallLean.SignedMinorDiagonalMask
+import PallLean.SignedEqualityCrossingTime
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -138,6 +139,19 @@ is `2^n`, even on a family with linear-size circuits on its formula bits
 On the selected SPDP minor, retaining the diagonal of a matrix of rank at
 most one already gives the full signed coefficient matrix
 (`SignedMinorDiagonalMask.common_minor_mask`).
+
+For the binary single-tape `TuringMachine.DTM`, equal lists of arrival
+states at a physical tape boundary allow accepting prefixes to be spliced.
+The two complementary mixed runs together take exactly as many steps as
+the two originals. On valid signed equality inputs this forces distinct
+crossing words at the cut between the clause blocks
+(`SignedEqualityCrossings.history_injective`).
+A family with m free label bits has m² distinct cuts that admit the same
+splices. Summing the actual crossings over cuts and averaging over the
+same inputs yields an accepting run of at least m³/(4s) steps for a
+machine with at most 2^s states. The encoded length is 12m²+40m+2,
+giving an Ω(L^(3/2)) one-tape lower bound along these lengths
+(`SignedEqualityCrossingTime.signed_acceptance_time`).
 -/
 
 namespace PallLean.Paper93.DeepMath
