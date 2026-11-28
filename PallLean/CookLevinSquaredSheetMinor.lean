@@ -48,7 +48,8 @@ private theorem signedClause_var_mem (Φ : TseitinFormula) (i : Fin Φ.clauses.l
   simp only [clauseVars, signedClause, hvar, Finset.mem_insert, Finset.mem_singleton] at hx
   rcases hx with rfl | rfl | rfl <;> simp [clauseVarFin, clauseVarSet]
 
-private theorem packed_disjoint {Φ : TseitinFormula} (p : DisjointPacking Φ) {b : ℕ}
+/-- The selected occurrences retain disjoint signed body-variable supports. -/
+theorem packed_disjoint {Φ : TseitinFormula} (p : DisjointPacking Φ) {b : ℕ}
     (hb : b ≤ p.selected.length) (i j : Fin b) (hne : i ≠ j) :
     Disjoint (clauseVars (signedClause Φ (packedSelectors p hb i)))
       (clauseVars (signedClause Φ (packedSelectors p hb j))) := by
