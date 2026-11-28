@@ -23,7 +23,7 @@ def reaches (M : DTM) (n : ℕ) : ℕ → Configuration M (tapeSize M n) → Boo
   | 0, c => decide (c.state = acceptState M)
   | t + 1, c => decide (c.state = acceptState M) || reaches M n t (step M n c)
 
-private theorem reaches_iff (M : DTM) (n t : ℕ) (c : Configuration M (tapeSize M n)) :
+theorem reaches_iff (M : DTM) (n t : ℕ) (c : Configuration M (tapeSize M n)) :
     reaches M n t c = true ↔ ∃ s ≤ t, (run M n s c).state = acceptState M := by
   induction t generalizing c with
   | zero => simp [reaches, run]

@@ -12,6 +12,10 @@ import PallLean.SignedMinorReversibleScan
 import PallLean.SignedMinorDynamicSpan
 import PallLean.SignedTseitinEntropyScaling
 import PallLean.SignedMachineReversibleHistory
+import PallLean.SignedObserverSharedBoundary
+import PallLean.SignedObserverHandshakeReplay
+import PallLean.SignedObserverHandshakeExamples
+import PallLean.SignedObserverMachineReplay
 import PallLean.CookLevinLiteralWitness
 
 /-!
@@ -56,6 +60,18 @@ the encoded length diverges (`SignedTseitinEntropyScaling`).
 `SignedMachineReversibleHistory.reads_acceptance` also records a machine's
 actual transitions reversibly, copies the bounded-time acceptance flag, and
 restores the original input and history registers.
+
+For a split signed formula, two local witnesses combine precisely when
+their values on the shared variables agree
+(`SignedObserverSharedBoundary.satisfiable_iff_common_message`).
+With public input and a deterministic verifier, a logarithmic number of
+witness reply bits permits polynomial-work replay under polynomial local
+costs (`SignedObserverHandshakeReplay.signedSAT_replay`). For a fixed DTM
+and fixed-width certificates, `SignedObserverMachineReplay.allClocks_eq`
+gives the sum of the simulated clocks over all reply strings. When the two
+observers instead receive private row and column labels, the exact shared
+certificate width for a nonzero entry is the ceiling of the binary
+logarithm of the rank (`SignedObserverHandshakeExamples.common_minor_width`).
 -/
 
 namespace PallLean.Paper93.DeepMath
