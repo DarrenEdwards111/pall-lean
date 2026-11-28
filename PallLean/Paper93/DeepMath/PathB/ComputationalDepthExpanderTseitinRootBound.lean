@@ -43,12 +43,10 @@ variable {V Edge : Type*} [Fintype V] [DecidableEq V] [Fintype Edge] [DecidableE
 def cMat (G : TseitinGraph V Edge) (S : Finset V) : Matrix ↥S Edge (ZMod 2) :=
   fun v e => G.constraint v.1 e
 
-/-- **Expansion ⇒ independent constraint rows.**  For `S` with `2|S| ≤ |V|`, the
-constraint vectors `{constraint v : v ∈ S}` are linearly independent over `F₂`:
-any nonzero F₂-combination is `combination T` for a nonempty `T ⊆ S`, which is
-nonzero by expansion. -/
-theorem indep_rows (G : TseitinGraph V Edge) {c : ℕ} (hc : 1 ≤ c) (hexp : G.HasExpansion c)
-    (S : Finset V) (hsmall : 2 * S.card ≤ Fintype.card V) :
+/-- Independence follows whenever every nonempty collection of the selected
+rows has a nonzero sum over the two-element field. -/
+theorem indep_rows_of_nonzero_combinations (G : TseitinGraph V Edge) (S : Finset V)
+    (hnz : ∀ T ⊆ S, 1 ≤ T.card → ∃ e, G.combination T e ≠ 0) :
     LinearIndependent (ZMod 2) (cMat G S).row := by
   classical
   rw [Fintype.linearIndependent_iff]
@@ -77,10 +75,20 @@ theorem indep_rows (G : TseitinGraph V Edge) {c : ℕ} (hc : 1 ≤ c) (hexp : G.
     rw [hT, Finset.card_image_of_injective _ Subtype.val_injective]
     exact Finset.card_pos.mpr ⟨v₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       (by decide : ∀ x : ZMod 2, x ≠ 0 → x = 1) (g v₀) hv₀⟩⟩
-  have hThalf : 2 * T.card ≤ Fintype.card V :=
-    le_trans (by have := Finset.card_le_card hTsub; omega) hsmall
-  obtain ⟨e, he⟩ := G.exists_combination_ne_zero_of_expansion hc hexp T hTpos hThalf
+  obtain ⟨e, he⟩ := hnz T hTsub hTpos
   exact he (by rw [hzero]; rfl)
+
+/-- **Expansion ⇒ independent constraint rows.**  For `S` with `2|S| ≤ |V|`, the
+constraint vectors `{constraint v : v ∈ S}` are linearly independent over `F₂`:
+any nonzero F₂-combination is `combination T` for a nonempty `T ⊆ S`, which is
+nonzero by expansion. -/
+theorem indep_rows (G : TseitinGraph V Edge) {c : ℕ} (hc : 1 ≤ c) (hexp : G.HasExpansion c)
+    (S : Finset V) (hsmall : 2 * S.card ≤ Fintype.card V) :
+    LinearIndependent (ZMod 2) (cMat G S).row := by
+  apply indep_rows_of_nonzero_combinations
+  intro T hTS hpos
+  exact G.exists_combination_ne_zero_of_expansion hc hexp T hpos
+    ((Nat.mul_le_mul_left 2 (Finset.card_le_card hTS)).trans hsmall)
 
 /-- **Small constraint sets are satisfiable.**  For `2|S| ≤ |V|`, the parity
 system `{parity_v = charge_v : v ∈ S}` has a solution (the rows are independent,
