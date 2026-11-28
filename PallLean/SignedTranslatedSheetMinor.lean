@@ -21,17 +21,18 @@ noncomputable section
 def translate {n : ℕ} : MvPolynomial (Fin n) ℚ →ₐ[ℚ] MvPolynomial (Fin n) ℚ :=
   aeval (fun i => X i + 2)
 
-private def base {n : ℕ} : SignedLiteral n → ℚ
+/-- Constant term of the translated literal factor after removing its sign. -/
+def literalBase {n : ℕ} : SignedLiteral n → ℚ
   | .pos _ => 1
   | .neg _ => 2
 
 private def linearLit {n : ℕ} (l : SignedLiteral n) : MvPolynomial (Fin n) ℚ :=
-  X (literalVar l) + C (base l)
+  X (literalVar l) + C (literalBase l)
 
 private theorem translate_square {n : ℕ} (l : SignedLiteral n) :
     translate (falseLiteral l) ^ 2 = linearLit l ^ 2 := by
   have htwo : (C (2 : ℚ) : MvPolynomial (Fin n) ℚ) = 2 := map_ofNat _ _
-  cases l <;> simp [translate, falseLiteral, linearLit, literalVar, base, htwo]
+  cases l <;> simp [translate, falseLiteral, linearLit, literalVar, literalBase, htwo]
   ring
 
 private theorem translate_clause_sq {n : ℕ} (c : SignedClause3 n) :
@@ -49,7 +50,7 @@ private theorem coeff_single_prod {n : ℕ} (i : Fin n) (p q : MvPolynomial (Fin
   simp [add_comm]
 
 private theorem const_linear {n : ℕ} (l : SignedLiteral n) : 0 < coeff 0 (linearLit l) := by
-  cases l <;> simp [linearLit, literalVar, base]
+  cases l <;> simp [linearLit, literalVar, literalBase]
 
 private theorem coeff_linear {n : ℕ} (l : SignedLiteral n) (i : Fin n) :
     coeff (Finsupp.single i 1) (linearLit l) = if literalVar l = i then 1 else 0 := by
@@ -84,8 +85,36 @@ private theorem vars_translated_sq {n : ℕ} (c : SignedClause3 n) :
     · exact (hvar _).trans (by simp [clauseVars])
   · exact (hvar _).trans (by simp [clauseVars])
 
-private def weight {n : ℕ} (c : SignedClause3 n) : ℚ :=
+/-- The coefficient contributed by one packed clause, before the selector sign. -/
+def weight {n : ℕ} (c : SignedClause3 n) : ℚ :=
   coeff (Finsupp.single (first c) 1) (translate (violation c)^2)
+
+/-- The three signs and two variable comparisons determine the weight,
+including when a variable occurs more than once. -/
+theorem weight_from_literals {n : ℕ} (c : SignedClause3 n) :
+    let a := literalBase c.lit1
+    let b := literalBase c.lit2
+    let d := literalBase c.lit3
+    weight c = 2 * a * b * d * (b * d +
+      (if literalVar c.lit2 = first c then a * d else 0) +
+      (if literalVar c.lit3 = first c then a * b else 0)) := by
+  have hc (l : SignedLiteral n) : coeff 0 (linearLit l) = literalBase l := by
+    simp [linearLit]
+  have h0 (p q : MvPolynomial (Fin n) ℚ) : coeff 0 (p * q) = coeff 0 p * coeff 0 q :=
+    map_mul constantCoeff p q
+  dsimp only
+  rw [weight, translate_clause_sq, pow_two]
+  simp only [coeff_single_prod, h0, coeff_linear, hc, first]
+  split_ifs <;> ring
+
+/-- All local factors have bounded integer magnitude, independent of graph size. -/
+theorem weight_bounded_integer {n : ℕ} (c : SignedClause3 n) :
+    ∃ w : ℕ, 0 < w ∧ w ≤ 192 ∧ weight c = (w : ℚ) := by
+  refine ⟨(weight c).num.natAbs, ?_⟩
+  rw [weight_from_literals]
+  obtain ⟨p, q, r⟩ := c
+  cases p <;> cases q <;> cases r <;>
+    simp only [first, literalBase, literalVar] <;> split_ifs <;> norm_num
 
 private theorem weight_ne {n : ℕ} (c : SignedClause3 n) : weight c ≠ 0 :=
   (coeff_first_pos c).ne'
@@ -150,14 +179,13 @@ private theorem row_product {n : ℕ} (u : Fin n → ℚ) (g : Fin n → MvPolyn
   | nil => simp
   | cons i xs ih => simp [ih, mul_mul_mul_comm]
 
-/-- At fixed subset size the translated selector rows have a diagonal coefficient
-matrix after squarefree projection, with a nonzero entry in every diagonal position. -/
-theorem projected_entry_ne_zero_iff (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l)
+/-- A diagonal entry is the product of its local clause coefficients. -/
+theorem projected_entry_eq (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l)
     (hd : ∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j))))
     (S T : Finset (Fin b)) (hcard : S.card = T.card) :
     coeff (tag c e T) (mlProj (eval (fun _ => 0) (iterDerivList (S.toList.map e)
-      (GodMoveSelectorRows.sheet Finset.univ (fun j => translate (violation (c j))))))) ≠ 0 ↔
-      S = T := by
+      (GodMoveSelectorRows.sheet Finset.univ (fun j => translate (violation (c j))))))) =
+      if S = T then ∏ i ∈ S, -weight (c (e i)) else 0 := by
   classical
   let sys := system c e hd
   have htag : compoundTag sys T.toList = tag c e T := by
@@ -172,20 +200,30 @@ theorem projected_entry_ne_zero_iff (c : Fin l → SignedClause3 v) (e : Fin b �
   simp only [map_one, one_mul, List.map_map, Function.comp_def, hs, row_product] at hrow
   rw [coeff_mlProj_of_isMultilinear_mono _ _ (multilinear_tag _ _ hd _), hrow, ← htag]
   erw [coeff_C_mul]
-  have hweight : (S.toList.map (fun i => -(weight (c (e i))))).prod ≠ 0 := by
-    rw [Finset.prod_map_toList]
-    exact Finset.prod_ne_zero_iff.mpr (fun _ _ => neg_ne_zero.mpr (weight_ne _))
   by_cases h : S = T
   · subst T
+    have hu (i : Fin b) : coeff (sys.tagMonomial i) (sys.gadgets i) = 1 := by
+      change coeff (Finsupp.single (first (c (e i))) 1)
+        (C (weight (c (e i)))⁻¹ * translate (violation (c (e i))) ^ 2) = 1
+      rw [coeff_C_mul]
+      exact inv_mul_cancel₀ (weight_ne _)
     rw [coeff_compoundTag_prod_eq sys S.toList S.nodup_toList]
-    have hu := diagonal_coeff_unit sys S.toList S.nodup_toList
-    exact iff_of_true (mul_ne_zero hweight (hu.elim (fun h => h ▸ one_ne_zero)
-      (fun h => h ▸ neg_ne_zero.mpr one_ne_zero))) rfl
+    simp [hu, Finset.prod_map_toList]
   · have hns : ¬ T ⊆ S := fun hsub => h (Finset.eq_of_subset_of_card_le hsub hcard.le).symm
     obtain ⟨i, hiT, hiS⟩ := Finset.not_subset.mp hns
     rw [offdiag_coeff_zero sys T.toList S.toList T.nodup_toList S.nodup_toList
       ⟨i, Finset.mem_toList.mpr hiT, fun hi => hiS (Finset.mem_toList.mp hi)⟩]
     simp [h]
+
+/-- On a fixed subset size the translated selector rows have precisely diagonal support. -/
+theorem projected_entry_ne_zero_iff (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l)
+    (hd : ∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j))))
+    (S T : Finset (Fin b)) (hcard : S.card = T.card) :
+    coeff (tag c e T) (mlProj (eval (fun _ => 0) (iterDerivList (S.toList.map e)
+      (GodMoveSelectorRows.sheet Finset.univ (fun j => translate (violation (c j))))))) ≠ 0 ↔
+      S = T := by
+  rw [projected_entry_eq c e hd S T hcard]
+  by_cases h : S = T <;> simp [h, Finset.prod_ne_zero_iff, weight_ne]
 
 /-- Row and column indices with a fixed number of selected clauses. -/
 abbrev KSets (b k : ℕ) := {S : Finset (Fin b) // S.card = k}
@@ -197,6 +235,22 @@ def minor (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l) (k : ℕ)
   fun S T => coeff (tag c e T.val) (mlProj (eval (fun _ => 0)
     (iterDerivList (S.val.toList.map e)
       (GodMoveSelectorRows.sheet Finset.univ (fun j => g (violation (c j)))))))
+
+/-- Reading the row and column bits together, one scalar multiplication per
+packed position computes the entry. Each local table is diag(1, -weight). -/
+theorem minor_eq_paired_product (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l)
+    (hd : ∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j))))
+    (k : ℕ) (S T : KSets b k) :
+    minor c e k translate S T = ∏ i : Fin b,
+      if (i ∈ S.val ↔ i ∈ T.val) then (if i ∈ S.val then -weight (c (e i)) else 1) else 0 := by
+  classical
+  rw [minor, projected_entry_eq c e hd _ _ (S.property.trans T.property.symm)]
+  by_cases h : S.val = T.val
+  · simp [h]
+  · obtain ⟨i, hi⟩ : ∃ i, ¬ (i ∈ S.val ↔ i ∈ T.val) := by
+      by_contra! hall
+      exact h (Finset.ext hall)
+    rw [if_neg h, Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]
 
 theorem rank_translated_minor (c : Fin l → SignedClause3 v) (e : Fin b ↪ Fin l)
     (hd : ∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j))))
@@ -265,6 +319,7 @@ end
 end PallLean.SignedTranslatedSheetMinor
 
 #print axioms PallLean.SignedTranslatedSheetMinor.projected_entry_ne_zero_iff
+#print axioms PallLean.SignedTranslatedSheetMinor.minor_eq_paired_product
 #print axioms PallLean.SignedTranslatedSheetMinor.rank_translated_minor
 #print axioms PallLean.SignedTranslatedSheetMinor.negative_units_rank_change
 #print axioms PallLean.SignedTranslatedSheetMinor.tseitin_translated_minor

@@ -8,7 +8,7 @@ import PallLean.Paper93.DeepMath.PathB.ComputationalDepthLowActionStrictPort
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBridge
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
 import PallLean.GodMoveBooleanRowRank
-import PallLean.SignedTseitinOneBit
+import PallLean.SignedTseitinRankCriterion
 import PallLean.CookLevinLiteralWitness
 
 /-!
@@ -33,6 +33,15 @@ polynomial by `SignedTseitinDecision.characteristic_zero`.
 matrix on a satisfiable one-bit neighbor, at every derivative order.
 `SignedTseitinOneBit.decider_separates_neighbors` proves that a correct
 signed SAT machine gives opposite answers on the two words.
+
+A seven-state machine decides this pair of families in linear time even
+as their common rank exceeds every polynomial in the encoded length
+(`SignedTseitinRankCriterion.linear_time_promise_with_superpolynomial_rank`).
+In the selected minor, binding all rows to one pool of clauses gives
+exact rank `pool.card.choose k` (`SignedMinorCutRank.rank_bound_minor`).
+At logarithmic order, covering all rows by logarithmic pools requires
+more than any fixed power of the encoded length
+(`SignedTseitinRankCriterion.covers_require_superpolynomially_many_pools`).
 -/
 
 namespace PallLean.Paper93.DeepMath
