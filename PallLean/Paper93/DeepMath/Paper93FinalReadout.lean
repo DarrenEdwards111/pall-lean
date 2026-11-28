@@ -13,6 +13,9 @@ import PallLean.GodMoveBooleanRowRank
 import PallLean.GodMoveSignedGateAnnihilator
 import PallLean.GodMoveShiftCoverage
 import PallLean.GodMoveMultilinearShiftRank
+import PallLean.SignedMinorInitialTapeReadout
+import PallLean.CookLevinPinnedShiftResponse
+import PallLean.GodMoveAugmentedResponse
 import PallLean.SignedMinorReversibleScan
 import PallLean.SignedMinorDynamicSpan
 import PallLean.SignedTseitinEntropyScaling
@@ -74,6 +77,23 @@ increment and the target is outside its sampled span. Triple-shift tests alone
 can miss a binary shift (`GodMoveShiftMoment.triple_checks_miss_boolean_shift`).
 For the activated unit sheet, the full set of Boolean translates contains every
 point mass (`GodMoveSignedUnitTranslations.unitRow_eq_point`).
+
+`SignedSolverResponseTransfer.fixed_runs_exclude_target` gives a common space
+for fixed-degree polynomial observations of complete clocked runs on a fixed
+polynomial batch of probes. At all sufficiently large supported sizes a
+normalized row of the signed minor is outside it. A correct SAT solver recovers
+any specified row with a probe carrying that row label. Even with one fixed
+probe, multiplying the selected initial sign bits recovers the same row at
+degree `floor(log₂ n)`. For the incidence coordinates this degree is optimal
+when `n ≥ 1024` (`SignedMinorInitialTapeReadout.incidence_readout_degree`).
+
+On a Boolean face with no adjacent coordinates pinned to one, the repository's
+canonical compiled product has enough binary translates that the rank of
+any table on the same full set of columns is at most the square of the
+compiled response rank (`CookLevinPinnedShiftResponse.rank_le_compiled_square`).
+In the separate augmented construction, freezing the compiled residual at a
+nonempty signed formula leaves the target sheet itself
+(`GodMoveAugmentedResponse.compiled_signed_response`).
 
 The original odd-charge formulas have zero satisfaction characteristic
 polynomial by `SignedTseitinDecision.characteristic_zero`.
