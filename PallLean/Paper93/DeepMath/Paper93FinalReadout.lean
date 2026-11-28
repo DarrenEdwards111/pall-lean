@@ -35,6 +35,8 @@ import PallLean.SignedBatchDispatch
 import PallLean.SignedBatchBackdoor
 import PallLean.SignedOnePinWire
 import PallLean.SignedReadPhaseBudget
+import PallLean.SignedTreeGateWire
+import PallLean.SignedTwoSavedReads
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -223,6 +225,28 @@ pinned syntax by adding one independent pin. The exact output length is
 L+3c+12 for c original clauses, and the answer is preserved
 (`SignedOnePinWire.transform_encode`, `SignedBatchResidual.withOnePin_iff`,
 `SignedBatchResidual.withOnePin_length`).
+
+On a fixed signed AND tree with four leaves, four separate false neighbors
+force four distinct reads on one accepting run. Reading one sign per leaf
+also suffices to compute the joint answer (`SignedTreeGateWire.four_leaf_reads`,
+`SignedTreeGateWire.jointAnswer_correct`). After a complete scan, every first
+distinction from an original input alternative has already occurred
+(`SignedInputDistinctions.Event.before_full_scan`).
+
+On signed equality, distinguish the machine's written representations at
+first arrival at the query block. For any prescribed g there are arbitrarily
+large sizes at which a single accepting continuation needs at least g steps
+before one distinguishing read and g more after consuming it before a second.
+The second false alternative matches every observation through the first
+read and write (`SignedTwoSavedReads.signed_depth_two`). At sufficiently
+large sizes there can be arbitrarily many ordered saved reads on one run,
+each admitting a restart after any preceding one
+(`SignedTwoSavedReads.ordered_at_arbitrarily_large_sizes`,
+`SignedSavedDistinctions.OrderedReads.resume`).
+Every distinct first-divergence time relative to this common checkpoint
+uses a distinct payload-side cell. Thus a proposed depth-r argument charging
+2^r such times requires encoded length greater than 2^r already
+(`SignedSavedDistinctions.binary_leaf_ceiling`).
 -/
 
 namespace PallLean.Paper93.DeepMath
