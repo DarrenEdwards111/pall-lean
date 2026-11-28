@@ -166,10 +166,11 @@ theorem decider_separates_neighbors (M : TuringMachine.DTM)
 /-- A single full-size packing works for the original no-instance and its
 one-bit yes-neighbor. At every derivative order the two coefficient matrices
 agree entry for entry, and their common translated minor has binomial rank. -/
-theorem same_minor_neighbors (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
+theorem disjoint_same_minor_neighbors (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     let Φ := tseitinAt n
     let c := signedClause Φ
-    ∃ e : Fin (n / 30) ↪ Fin Φ.clauses.length, ∀ k : ℕ,
+    ∃ e : Fin (n / 30) ↪ Fin Φ.clauses.length,
+      (∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j)))) ∧ ∀ k : ℕ,
       minor c e k translate = minor (repair ∘ c) e k translate ∧
       (minor c e k translate).rank = (n / 30).choose k := by
   let Φ := tseitinAt n
@@ -181,11 +182,20 @@ theorem same_minor_neighbors (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
   obtain ⟨j', hne, hvars⟩ := alternative_clause n j hj
   obtain ⟨f, hav, hd⟩ := replace_in_packing c (packedSelectors p hp) (packed_disjoint p hp)
     j j' hne hvars
-  refine ⟨f, fun k => ⟨minor_eq_on_packing f (fun i => ?_) k translate,
+  refine ⟨f, hd, fun k => ⟨minor_eq_on_packing f (fun i => ?_) k translate,
     rank_translated_minor c f hd k⟩⟩
   have good : (c (f i)).eval (fun _ => false) ≠ false := fun h => hav i (huniq _ h)
   change c (f i) = repair (c (f i))
   simp [repair, Bool.eq_true_of_not_eq_false good]
+
+theorem same_minor_neighbors (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
+    let Φ := tseitinAt n
+    let c := signedClause Φ
+    ∃ e : Fin (n / 30) ↪ Fin Φ.clauses.length, ∀ k : ℕ,
+      minor c e k translate = minor (repair ∘ c) e k translate ∧
+      (minor c e k translate).rank = (n / 30).choose k := by
+  obtain ⟨e, _, h⟩ := disjoint_same_minor_neighbors n hn heven
+  exact ⟨e, h⟩
 
 /-- A correct decision on these two words cannot factor through the displayed
 coefficient matrix, even when the readout can inspect every entry. -/

@@ -15,12 +15,18 @@ namespace SignedTseitinRankCriterion
 
 open Tseitin NPWitness CookLevinSquaredSheetMinor SignedTseitinDecision
 open SignedTseitinOneBit PallLean.SignedTranslatedSheetMinor
-open PallLean.Paper93.DeepMath.PathB SignedThreeCNFBitCodec
+open PallLean.Paper93.DeepMath.PathB SignedThreeCNFBitCodec SignedCoupledSheetSemantics
 
 /-- Choose once from the packings on which the yes and no matrices coincide. -/
 noncomputable def commonPacking (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     Fin (n / 30) ↪ Fin (tseitinAt n).clauses.length :=
-  (same_minor_neighbors n hn heven).choose
+  (disjoint_same_minor_neighbors n hn heven).choose
+
+theorem commonPacking_disjoint (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
+    let c := signedClause (tseitinAt n)
+    let e := commonPacking n hn heven
+    ∀ i j, i ≠ j → Disjoint (clauseVars (c (e i))) (clauseVars (c (e j))) :=
+  (disjoint_same_minor_neighbors n hn heven).choose_spec.1
 
 /-- The actual coefficient matrix at logarithmic derivative order. -/
 noncomputable def commonMinor (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :=
@@ -29,11 +35,11 @@ noncomputable def commonMinor (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :=
 theorem commonMinor_eq_repaired (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     commonMinor n hn heven =
       minor (repair ∘ signedClause (tseitinAt n)) (commonPacking n hn heven) (Nat.log 2 n) translate :=
-  ((same_minor_neighbors n hn heven).choose_spec _).1
+  ((disjoint_same_minor_neighbors n hn heven).choose_spec.2 _).1
 
 theorem commonMinor_rank (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     (commonMinor n hn heven).rank = (n / 30).choose (Nat.log 2 n) :=
-  ((same_minor_neighbors n hn heven).choose_spec _).2
+  ((disjoint_same_minor_neighbors n hn heven).choose_spec.2 _).2
 
 /-- Size of the encoded no-instance measured on the input to the DTM. -/
 noncomputable def inputLength (n : ℕ) := (encode (signedFormula (tseitinAt n))).length
@@ -42,7 +48,7 @@ theorem repaired_input_length (n : ℕ) : (encode (yesInstance n)).length = inpu
   obtain ⟨pre, tail, hbefore, hafter⟩ := (neighboring_answers n).1
   simp [inputLength, hbefore, hafter]
 
-private theorem size_le_inputLength (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
+theorem size_le_inputLength (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     n ≤ inputLength n := by
   have h := (tseitinAt n).num_clauses_lower
   rw [tseitinAt_vertices n (by omega) heven] at h

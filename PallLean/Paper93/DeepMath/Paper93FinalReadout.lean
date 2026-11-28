@@ -8,7 +8,10 @@ import PallLean.Paper93.DeepMath.PathB.ComputationalDepthLowActionStrictPort
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBridge
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
 import PallLean.GodMoveBooleanRowRank
-import PallLean.SignedTseitinRankCriterion
+import PallLean.SignedMinorReversibleScan
+import PallLean.SignedMinorDynamicSpan
+import PallLean.SignedTseitinEntropyScaling
+import PallLean.SignedMachineReversibleHistory
 import PallLean.CookLevinLiteralWitness
 
 /-!
@@ -42,6 +45,17 @@ exact rank `pool.card.choose k` (`SignedMinorCutRank.rank_bound_minor`).
 At logarithmic order, covering all rows by logarithmic pools requires
 more than any fixed power of the encoded length
 (`SignedTseitinRankCriterion.covers_require_superpolynomially_many_pools`).
+
+For the same disjoint packing, `SignedMinorReversibleScan.cleaned_commonMinor`
+computes the exact entry and returns the working register to zero, given
+paired row and column bits. In the discrete register-gate model
+`SignedMinorReversibleScan.clean_trace_cost` counts erasure, activity, time
+and storage separately. For the rank of these matrices, the logarithm per
+encoded bit tends to zero, while the logarithm divided by the logarithm of
+the encoded length diverges (`SignedTseitinEntropyScaling`).
+`SignedMachineReversibleHistory.reads_acceptance` also records a machine's
+actual transitions reversibly, copies the bounded-time acceptance flag, and
+restores the original input and history registers.
 -/
 
 namespace PallLean.Paper93.DeepMath
