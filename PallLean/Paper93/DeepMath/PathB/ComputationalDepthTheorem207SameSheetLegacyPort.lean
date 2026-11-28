@@ -34,6 +34,8 @@ structure Theorem207SameSheetStrictRealization
   htb : L.M.timeBound <= 4
   hns : L.M.numStates <= n
   hdec : DecidesSAT L.M
+  /-- Gauge hypothesis required by the named same-sheet rank bound. -/
+  gauge : GlobalGodMoveGauge.AmplituhedronGaugeHyp L.M n hn804 hn2 htb hns
   input : Fin n -> Bool
   formula : ThreeCNF
   encoded : enc.Encodes input formula
@@ -88,7 +90,7 @@ noncomputable def directPaperWitness_of_sameSheetStrictRealization
             L.M n R.hn804 R.hn2 R.htb R.hns R.hdec)
       sheet_rank_lower :=
         GlobalGodMoveGauge.theorem207_same_sheet_np_side_lower_bound
-          L.M n R.hn804 R.hn2 R.htb R.hns R.hdec
+          L.M n R.hn804 R.hn2 R.htb R.hns R.hdec R.gauge
       sheet_rank_le_liveBoundary := R.same_sheet_rank_le_liveBoundary }
 
 /-- Paper-first legacy scale discharge contract:

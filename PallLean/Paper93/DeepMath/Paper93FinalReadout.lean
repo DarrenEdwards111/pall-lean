@@ -24,15 +24,38 @@ open PallLean.Paper93.DeepMath.PathB
 theorem paper93_final_readout : ∃ (n : ℕ), 0 ≤ n := ⟨0, Nat.zero_le _⟩
 
 /-- Final narrowed Route-B readout: the low-action strict port is exactly the
-encoded no-SAT-decider endpoint.  This is the honest final seam: proving the
-low-action port unconditionally is equivalent to proving the encoded lower
-bound. -/
+encoded no-SAT-decider endpoint. Both sides are false for the current
+positive-only formula syntax, as the one-step decider below shows. -/
 theorem paper93_lowActionStrictPort_iff_no_encodedSATDecider
     (enc : ThreeCNFEncoding) :
     Theorem207LowActionStrictLiveBoundaryPort enc ↔
       Not (exists M : TuringMachine.DTM,
         DTMDecidesSATWithEncoding enc M) :=
   theorem207LowActionStrictPort_iff_no_DTMDecidesSATWithEncoding enc
+
+/-- A single three-state machine decides every encoded formula of the current
+positive-only syntax. Its first transition enters the accepting state. -/
+theorem paper93_positiveThreeCNF_has_uniform_decider :
+    ∃ M : TuringMachine.DTM, ∀ enc : ThreeCNFEncoding,
+      DTMDecidesSATWithEncoding enc M := by
+  let M : TuringMachine.DTM :=
+    { numStates := 3, hStates := by decide
+      transition := fun _ b => (1, b, false)
+      timeBound := 1, hTimeBound := by decide }
+  refine ⟨M, ?_⟩
+  intro enc n hn input φ _
+  constructor
+  · exact fun _ => threeCNF_positive_isSatisfiable φ
+  · intro _
+    exact ⟨1, by simpa [TuringMachine.timeSteps, M] using hn, rfl⟩
+
+/-- The low-action port is impossible for the positive-only formula type
+used in this readout. The uniform decider contradicts its no-decider consequence. -/
+theorem paper93_no_positiveThreeCNF_lowActionStrictPort (enc : ThreeCNFEncoding) :
+    ¬ Theorem207LowActionStrictLiveBoundaryPort enc := by
+  obtain ⟨M, hM⟩ := paper93_positiveThreeCNF_has_uniform_decider
+  exact fun port => (paper93_lowActionStrictPort_iff_no_encodedSATDecider enc).mp port
+    ⟨M, hM enc⟩
 
 /-- With a supplied standard-model bridge, the narrowed low-action Route-B port
 is exactly the chosen standard `P ≠ NP` statement. -/
@@ -86,6 +109,8 @@ now off the active Paper93 final readout path.
 -/
 
 #print axioms paper93_lowActionStrictPort_iff_no_encodedSATDecider
+#print axioms paper93_positiveThreeCNF_has_uniform_decider
+#print axioms paper93_no_positiveThreeCNF_lowActionStrictPort
 #print axioms paper93_lowActionStrictPort_iff_standardPvsNP
 #print axioms paper93_canonicalStrictGodMovePort_of_paperGodMoveTransportPort
 #print axioms paper93_no_encodedSATDecider_of_paperGodMoveTransportPort

@@ -105,7 +105,7 @@ noncomputable def paperGodMoveTransportWitness_of_sameSheetStrictRealization
         L.M n R.hn804 R.hn2 R.htb R.hns R.hdec)
   godMove_np_lower :=
     GlobalGodMoveGauge.theorem207_same_sheet_np_side_lower_bound
-      L.M n R.hn804 R.hn2 R.htb R.hns R.hdec
+      L.M n R.hn804 R.hn2 R.htb R.hns R.hdec R.gauge
   tPhi_transport_to_liveBoundary := R.same_sheet_rank_le_liveBoundary
 
 /-- Uniform paper God-Move transport port for the canonical low-action class.
@@ -145,7 +145,7 @@ theorem no_sameSheetStrictRealization_of_lowActionBoundaryBudget
           (GlobalGodMoveGauge.theorem207_same_sheet_poly
             L.base.M n R.hn804 R.hn2 R.htb R.hns R.hdec) :=
     GlobalGodMoveGauge.theorem207_same_sheet_np_side_lower_bound
-      L.base.M n R.hn804 R.hn2 R.htb R.hns R.hdec
+      L.base.M n R.hn804 R.hn2 R.htb R.hns R.hdec R.gauge
   have hchoose_le_live :
       Nat.choose (n / 3) (Nat.log 2 n) <=
         L.base.toTrajectory.liveBoundaryRank n R.input R.time :=
