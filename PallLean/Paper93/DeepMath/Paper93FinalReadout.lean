@@ -10,6 +10,9 @@ import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBr
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
 import PallLean.Paper93.DeepMath.PathB.NFrameRowSpaceMinimum
 import PallLean.GodMoveBooleanRowRank
+import PallLean.GodMoveSignedGateAnnihilator
+import PallLean.GodMoveShiftCoverage
+import PallLean.GodMoveMultilinearShiftRank
 import PallLean.SignedMinorReversibleScan
 import PallLean.SignedMinorDynamicSpan
 import PallLean.SignedTseitinEntropyScaling
@@ -56,6 +59,21 @@ The same gap holds when the rows are evaluated on the Boolean cube, by
 `GodMoveBooleanRowRank.gate_rank_zero_and_sheet_superpolynomial`.
 `PallLean.SignedTranslatedSheetMinor.tseitin_translated_minor` gives the
 binomial coefficient minor on the translated signed Tseitin family.
+
+For the annihilator in §31.4, `GodMoveSignedGateAnnihilator.gate_and_unit_moments`
+exhibits one alternating sum on a 17-dimensional Boolean face. It vanishes on
+every affine observation of the signed gate constraint at every rational shift
+and equals one on the activated unit sheet. Substituting the actual prefix
+products into the gate recovers that nonzero moment
+(`GodMoveSignedGateAnnihilator.extracted_gate_moment`). A two-state scan
+evaluates the detected unit sheet on each assignment.
+
+`GodMoveShiftCoverage.normalized_all_shift_annihilator` constructs a sparse
+target-detecting functional when the common span is stable under each coordinate
+increment and the target is outside its sampled span. Triple-shift tests alone
+can miss a binary shift (`GodMoveShiftMoment.triple_checks_miss_boolean_shift`).
+For the activated unit sheet, the full set of Boolean translates contains every
+point mass (`GodMoveSignedUnitTranslations.unitRow_eq_point`).
 
 The original odd-charge formulas have zero satisfaction characteristic
 polynomial by `SignedTseitinDecision.characteristic_zero`.
