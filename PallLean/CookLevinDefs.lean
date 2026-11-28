@@ -31,8 +31,8 @@ structure LocalConstraint (N : ℕ) where
   vars_contained : poly.vars ⊆ support
   degree_bound : poly.totalDegree ≤ 6  -- constant degree
 
-/-- A compiled tableau family packages the Cook-Levin construction for a DTM M
-at input size n. The polynomial is 1 - Σ C² where C ranges over local constraints. -/
+/-- A compiled tableau packages the local constraints and the block partition
+used to form the product polynomial at input size `n`. -/
 structure CompiledTableau (M : DTM) (n : ℕ) where
   numVars : ℕ
   numVars_poly : numVars ≤ n ^ 10  -- poly(n) variables
@@ -44,29 +44,17 @@ structure CompiledTableau (M : DTM) (n : ℕ) where
   /-- The block partition groups variables by tableau cell neighborhood -/
   partition : BlockPartition numVars
 
-/-- The compiled polynomial: P_{M,n} = ∏ᵢ (1 - Cᵢ)
-
-This is the product form from the paper (§17.1). Each factor (1 - Cᵢ) vanishes
-when constraint Cᵢ is violated, so the product vanishes iff any constraint fails.
-
-The product form (as opposed to the sum-of-squares 1 - Σ Cᵢ²) is essential:
-- **NP-side**: The product creates cross-variable interactions that survive
-  iterated differentiation, enabling the identity minor (Lemmas 123-124).
-- **P-side**: Profile compression (§9, Theorem 92) gives polynomial SPDP rank
-  by bounding the number of distinct constraint profiles. -/
+/-- The compiled polynomial is the product of the local factors `1 - Cᵢ`.
+Over the rationals its value vanishes exactly when some `Cᵢ` takes value one. -/
 noncomputable def compiledPoly {M : DTM} {n : ℕ} (T : CompiledTableau M n) :
     MvPolynomial (Fin T.numVars) ℚ :=
   (T.constraints.map (fun c => 1 - c.poly)).prod
 
 /-! ## §17.3: P-side SPDP Rank Bound (Profile Compression) -/
 
-/-- The key locality property: each SPDP row is a linear combination of at most
-C₁ local terms, each supported in a neighborhood of size R₀ = O(1).
-
-This is Lemma 91 in the paper. For P = ∏(1 - Cᵢ), the Leibniz rule gives
-∂_S P = Σ_{T⊆S} (∏_{i∈T} (-∂_{sᵢ}Cᵢ)) × (∏_{j∉T} (1-Cⱼ)).
-Profile compression (§9) bounds the number of distinct constraint profiles,
-giving polynomial SPDP rank (Theorem 92). -/
+/-- Each projected row at logarithmic derivative order and shift degree
+uses at most `R` variables. The rank bound below separately requires a
+common spanning family of bounded cardinality. -/
 def has_bounded_locality {N : ℕ} (B : BlockPartition N)
     (p : MvPolynomial (Fin N) ℚ)
     (R : ℕ)  -- max variables per row
@@ -327,20 +315,10 @@ theorem transSkelLC_mem_transSkelConstraintList
     · simp [List.mem_finRange]
     · simp [hi]
 
-/-- Locality-respecting block partition: groups every 3 consecutive variables
-into one block. Variable i is assigned to block i/3.
-
-With this partition, block-admissibility requires at most 1 variable per block
-(i.e., at most 1 variable from each group of 3 consecutive indices).
-This is essential for the profile compression argument (§9, Theorem 92):
-the locality structure ensures that each constraint touches at most 2 adjacent
-blocks, and block-admissibility limits the derivative set S to touching
-at most κ blocks. Combined with the constraint-type counting (profile
-compression), this gives polynomial SPDP rank.
-
-Note: The identity partition (numBlocks = n, assign = id) makes block-admissibility
-trivial (just Nodup), which gives SPDP rank ≥ C(n, log n) = superpolynomial.
-The locality partition is what makes the P-side bound ≤ n^200 true. -/
+/-- Number of blocks when consecutive triples of variables share a block.
+Picking the first coordinate in each of `κ` complete blocks gives an
+admissible derivative. These choices index the coefficient matrix in
+`CookLevinShiftedIdentityMinor.coeff_row`. -/
 private def localityNumBlocks (n : ℕ) : ℕ := (n + 2) / 3
 
 private def localityAssign (n : ℕ) (i : Fin n) : Fin (localityNumBlocks n) :=
@@ -348,17 +326,11 @@ private def localityAssign (n : ℕ) (i : Fin n) : Fin (localityNumBlocks n) :=
     unfold localityNumBlocks
     exact Nat.div_lt_of_lt_mul (by omega)⟩
 
-/-- Cook-Levin compilation with booleanity, adjacency, AND transition skeleton constraints.
-
-The transition skeleton constraints make the compiled polynomial depend on
-M.transition, which is essential for the NP-side axiom: when M decides 3-SAT,
-the transition-dependent polynomial structure encodes the formula verification
-semantics that the identity minor exploits.
-
-Uses a locality-respecting block partition (block size 3) rather than the
-identity partition. This is necessary for the profile compression P-side
-bound to hold: with identity partition, the SPDP rank is C(n, log n) which
-is superpolynomial, violating the n^200 bound. -/
+/-- Canonical product compilation with Booleanity, adjacency, and
+machine-dependent transition skeleton constraints. With the partition into
+triples, the Booleanity factors alone supply the diagonal of a shifted
+identity minor. Its size exceeds every fixed power of `n` at sufficiently
+large logarithmic order (`CookLevinShiftedIdentityMinor.pow_lt_compiled_rank`). -/
 noncomputable def cook_levin_compilation (M : DTM) (n : ℕ) (hn : n ≥ 2)
     (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n) :
     CompiledTableau M n :=
