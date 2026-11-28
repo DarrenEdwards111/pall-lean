@@ -18,7 +18,7 @@ open SignedThreeCNFBitCodec SignedThreeCNFIndex SignedEqualityWire
 private def block {k : ℕ} (x : Fin k → Bool) : List Bool :=
   (aliceClauses x).flatMap encodeClauseBits
 
-private def prefixBits {k : ℕ} (x : Fin k → Bool) : List Bool :=
+def prefixBits {k : ℕ} (x : Fin k → Bool) : List Bool :=
   header k (k + k) ++ block x
 
 private theorem layout {k : ℕ} (x y : Fin k → Bool) :
@@ -28,7 +28,7 @@ private theorem layout {k : ℕ} (x y : Fin k → Bool) :
 /-- Tape indices below this position belong to the header and left label. -/
 def cut (k : ℕ) : ℕ := (prefixBits (fun _ : Fin k => false)).length
 
-private theorem prefix_length {k : ℕ} (x : Fin k → Bool) :
+theorem prefix_length {k : ℕ} (x : Fin k → Bool) :
     (prefixBits x).length = cut k := by
   let z := fun _ : Fin k => false
   have e := (encode_length x z).trans (encode_length z z).symm

@@ -29,6 +29,8 @@ import PallLean.SignedMinorDiagonalMask
 import PallLean.SignedEqualityCheckpoint
 import PallLean.SignedEqualityFrontier
 import PallLean.SignedEqualityLateCheckpoint
+import PallLean.SignedLateChoiceRevisit
+import PallLean.SignedEqualityDistinctReads
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -176,6 +178,23 @@ head's side, and the two suffix crossing words match at the new cut
 At the final step, distinct labels can have identical crossing words while
 neither mixed checkpoint is reachable with time left for that step
 (`SignedEqualityLateCheckpoint.exists_same_last_record_unreachable`).
+
+For a fixed-length signed formula with a late choice of a variable and
+polarity, consider the first visit to the query block. A machine with at
+most 2^s states can have made arbitrary writes before that visit. Some
+k-bit payload has at least k−(s+r) true query choices for which the run
+retrieves a differing saved bit more than r cells back. For each choice
+there is a false input with the same query, control state, and nearby
+tape at first arrival. The two continuations have identical scans up
+to the differing read (`SignedLateChoiceRevisit.signed_many_separating_reads`).
+
+On signed equality, all k variables are queried together. After reaching the
+query block, a single accepting run scans at least k−(s+r) distinct cells
+beyond the r adjacent payload-side cells. The unit-speed head must scan
+every intervening position on its way to a distinguishing cell. With q control
+states the number of payloads requiring at most d distinct reads outside the
+band is at most q·2^(r+d) (`SignedEqualityDistinctReads.linear_distinct_reads`,
+`SignedEqualityDistinctReads.shallow_family_bound`).
 -/
 
 namespace PallLean.Paper93.DeepMath
