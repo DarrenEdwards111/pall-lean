@@ -31,6 +31,10 @@ import PallLean.SignedEqualityFrontier
 import PallLean.SignedEqualityLateCheckpoint
 import PallLean.SignedLateChoiceRevisit
 import PallLean.SignedEqualityDistinctReads
+import PallLean.SignedBatchDispatch
+import PallLean.SignedBatchBackdoor
+import PallLean.SignedOnePinWire
+import PallLean.SignedReadPhaseBudget
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -195,6 +199,30 @@ every intervening position on its way to a distinguishing cell. With q control
 states the number of payloads requiring at most d distinct reads outside the
 band is at most q·2^(r+d) (`SignedEqualityDistinctReads.linear_distinct_reads`,
 `SignedEqualityDistinctReads.shallow_family_bound`).
+
+If the first block pins every variable, a uniform evaluator reads the raw
+signed encoding once and tests any number of later ternary clauses using a
+sequential assignment tape. Each unary index pays for walking to its bit
+and back. Its defined scan cost is at most 4L
+(`SignedBatchClauses.runWire_linear`). A separate recognizer lets a solver
+use the scan on these formulas and its general procedure on the rest
+(`SignedBatchDispatch.dispatch_correct`). The 4L bound covers the scan.
+The one-tape clock bounds above measure transitions of the repository DTM.
+For disjoint excursions on that machine, returning after reaching
+depths dᵢ costs at least twice their sum on one run
+(`SignedReadPhaseBudget.closed_excursions_cost`).
+
+When the pins leave variables free, guessing a set of h more variables
+that meets every remaining ternary clause gives at most 2^h executable
+2-SAT tests. The algorithm finds a suitable set, whenever one exists,
+within (3^(h+1)−1)/2 search nodes (`SignedBatchBackdoor.bounded_cover_decision`).
+Both counts are polynomial in the encoded length when 2^h is polynomial in
+that length (`SignedBatchBackdoor.encoded_cover_bounds`).
+A finite-state transducer embeds any signed 3-CNF into this partially
+pinned syntax by adding one independent pin. The exact output length is
+L+3c+12 for c original clauses, and the answer is preserved
+(`SignedOnePinWire.transform_encode`, `SignedBatchResidual.withOnePin_iff`,
+`SignedBatchResidual.withOnePin_length`).
 -/
 
 namespace PallLean.Paper93.DeepMath
