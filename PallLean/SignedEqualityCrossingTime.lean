@@ -34,18 +34,20 @@ theorem corridor_elapsed {M : DTM} {m K : ℕ} (correct : Correct M (m + m))
     rw [Finset.card_image_of_injective _ (corridorCut_injective m), Finset.card_range]
   exact ⟨x, hcard ▸ hx⟩
 
-/-- With s bits per state, some accepting prefix takes at least m³/(4s)
-steps on the valid inputs of this family. -/
-theorem cubic_elapsed {M : DTM} {s m : ℕ} (hs : 0 < s) (fits : M.numStates ≤ 2 ^ s)
-    (hm : s < m) (correct : Correct M (m + m)) :
-    ∃ x : Label m, m ^ 3 ≤ 4 * s * stop correct (pad x) := by
+/-- Counting m² cuts against an elapsed-step budget gives a cubic bound
+when each crossing carries at most s bits of state. -/
+theorem cubic_of_cut_budget {M : DTM} {s m : ℕ} {X : Type*}
+    (hs : 0 < s) (fits : M.numStates ≤ 2 ^ s) (hm : s < m) (cost : X → ℕ)
+    (budget : ∀ K, 2 * capacity M.numStates K ≤ 2 ^ m →
+      ∃ x, m ^ 2 * (K + 1) ≤ 2 * cost x) :
+    ∃ x, m ^ 3 ≤ 4 * s * cost x := by
   let a := (m - 1) / s
   have ha : 0 < a := Nat.div_pos (by omega) hs
   have a_eq : a - 1 + 1 = a := by omega
   have used : s * a ≤ m - 1 := Nat.mul_div_le _ _
   have half : 2 * capacity M.numStates (a - 1) ≤ 2 ^ m :=
     half_capacity_of_state_bits (by have := M.hStates; omega) fits (by rw [a_eq]; omega)
-  obtain ⟨x, hx⟩ := corridor_elapsed correct half
+  obtain ⟨x, hx⟩ := budget (a - 1) half
   rw [a_eq] at hx
   have m_le : m ≤ 2 * s * a := by
     have split := Nat.div_add_mod (m - 1) s
@@ -60,8 +62,16 @@ theorem cubic_elapsed {M : DTM} {s m : ℕ} (hs : 0 < s) (fits : M.numStates ≤
     _ = m ^ 2 * m := pow_succ m 2
     _ ≤ m ^ 2 * (2 * s * a) := Nat.mul_le_mul_left _ m_le
     _ = (2 * s) * (m ^ 2 * a) := by ring
-    _ ≤ (2 * s) * (2 * stop correct (pad x)) := Nat.mul_le_mul_left _ hx
+    _ ≤ (2 * s) * (2 * cost x) := Nat.mul_le_mul_left _ hx
     _ = _ := by ring
+
+/-- With s bits per state, some accepting prefix takes at least m³/(4s)
+steps on the valid inputs of this family. -/
+theorem cubic_elapsed {M : DTM} {s m : ℕ} (hs : 0 < s) (fits : M.numStates ≤ 2 ^ s)
+    (hm : s < m) (correct : Correct M (m + m)) :
+    ∃ x : Label m, m ^ 3 ≤ 4 * s * stop correct (pad x) :=
+  cubic_of_cut_budget hs fits hm (fun x => stop correct (pad x))
+    (fun _ => corridor_elapsed correct)
 
 /-- The lengths are measured in the original signed SAT bit encoding.
 The squared inequality expresses an Ω(L^(3/2)) lower bound on this sequence. -/

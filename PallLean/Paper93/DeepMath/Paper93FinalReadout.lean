@@ -26,7 +26,9 @@ import PallLean.SignedMinorDeciderTransfer
 import PallLean.SignedDiagonalObserverEnergy
 import PallLean.SignedDiagonalQueries
 import PallLean.SignedMinorDiagonalMask
-import PallLean.SignedEqualityCrossingTime
+import PallLean.SignedEqualityCheckpoint
+import PallLean.SignedEqualityFrontier
+import PallLean.SignedEqualityLateCheckpoint
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -152,6 +154,28 @@ same inputs yields an accepting run of at least m³/(4s) steps for a
 machine with at most 2^s states. The encoded length is 12m²+40m+2,
 giving an Ω(L^(3/2)) one-tape lower bound along these lengths
 (`SignedEqualityCrossingTime.signed_acceptance_time`).
+
+At the first visit to the fixed corridor, every cut strictly ahead in that
+corridor still has an empty crossing word. The mixed input reaches the
+spliced configuration, including the contents of all previously written
+cells (`SignedEqualityFrontier.mixed_arrival`). On some diagonal input
+the first visit costs at least L/8 steps and the run still needs
+Ω(L^(3/2)) further steps before first acceptance
+(`SignedEqualityFrontier.encoded_remaining_time`).
+
+After actual crossings at the central cut, equal prefix words also give
+reachable mixed checkpoints. Within a sufficiently large class sharing
+that prefix, one run must pay for further crossings after the checkpoint
+(`SignedEqualityCheckpoint.shared_checkpoint`). For k label bits, the
+product-of-capacities test for successive phases requires their crossing
+budgets to sum to less than k (`SignedEqualityCheckpoint.phase_budgets_lt_label_bits`).
+A second cut may be used
+when the intervening tape cells agree, changing the cut preserves each
+head's side, and the two suffix crossing words match at the new cut
+(`SignedCrossingSplice.two_cut_within_clock`).
+At the final step, distinct labels can have identical crossing words while
+neither mixed checkpoint is reachable with time left for that step
+(`SignedEqualityLateCheckpoint.exists_same_last_record_unreachable`).
 -/
 
 namespace PallLean.Paper93.DeepMath

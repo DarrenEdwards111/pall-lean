@@ -139,6 +139,28 @@ private theorem fixedBits_length (m : ℕ) : m ^ 2 ≤ (fixedBits m).length := b
 /-- Move the boundary t bits into the common fixed-variable suffix of the first clause block. -/
 def corridorCut (m t : ℕ) : ℕ := (lead (fun _ : Fin m => false)).length + t
 
+/-- The first corridor cell follows the doubled-width header and the clauses
+for the first m variables. Widening the index type preserves their bit encodings. -/
+theorem corridor_start_size (m : ℕ) : 2 * corridorCut m 0 = 3 * m ^ 2 + 29 * m + 4 := by
+  let z := fun _ : Fin m => false
+  have words : (List.ofFn fun i : Fin m => unit (i.castAdd m) false).flatMap encodeClauseBits =
+      block z := by
+    simp only [block, aliceClauses, List.ofFn_eq_map, List.flatMap_map]
+    rfl
+  have e := twice_cut m
+  rw [N_eq, cut, prefixBits] at e
+  unfold corridorCut lead
+  rw [words]
+  simp [z, header, CookLevinEmit.encodeNat] at e ⊢
+  omega
+
+/-- Reaching the first corridor cell traverses at least one eighth of the
+encoded input length. -/
+theorem length_le_eight_start (m : ℕ) : N (m + m) ≤ 8 * corridorCut m 0 := by
+  have h := corridor_start_size m
+  rw [N_eq]
+  nlinarith
+
 theorem corridorCut_pos (m t : ℕ) : 0 < corridorCut m t := by
   simp [corridorCut, lead, header, CookLevinEmit.encodeNat]
 

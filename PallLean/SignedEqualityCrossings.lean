@@ -52,7 +52,7 @@ def ValidSplice (M : DTM) {k : ℕ} (b : ℕ) (x y : Label k) : Prop :=
   ∀ p, (initial M x y).tape p =
     if p.val < b then (initial M x x).tape p else (initial M y y).tape p
 
-private theorem mixed_initial {M : DTM} {k b : ℕ} {x y : Label k}
+theorem mixed_initial {M : DTM} {k b : ℕ} {x y : Label k}
     (valid : ValidSplice M b x y) :
     mix b (initial M x x) (initial M y y) = initial M x y := by
   have tapes := funext fun p => (valid p).symm

@@ -184,7 +184,8 @@ private theorem advanceBoth (k : ℕ) (a b : Cfg M n) (same : left k a = left k 
     · simpa [mix, he, arrivalHead] using h.symm
     · intro i; simpa [ha] using tape i
 
-private def elapsed (k ta tb : ℕ) (a b : Cfg M n) : ℕ :=
+/-- Mixed clock: left-head transitions from the first run and right-head transitions from the second. -/
+def elapsed (k ta tb : ℕ) (a b : Cfg M n) : ℕ :=
   leftTime k ta a + (tb - leftTime k tb b)
 
 private theorem tick (work : Bool) (d e : ℕ) (x y : Cfg M n)
@@ -220,29 +221,27 @@ private theorem tickBoth (k ta tb : ℕ) (a b : Cfg M n) (same : left k a = left
     cases hb : left k b <;> simp [elapsed, leftTime, same, hb] <;> omega
   · exact advanceBoth k a b same ca cb arrive
 
-/-- Take the left computation from a and the right computation from b. Equal
-arrival-state words suffice; the spent time is exactly the sum of the
-chosen sides' step counts. Both source prefixes end in the indicated state. -/
-theorem splice_run (k ta tb : ℕ) (a b : Cfg M n) (q : Fin M.numStates)
-    (same : left k a = left k b) (word : record k ta a = record k tb b)
-    (endA : (run M n ta a).state = q) (endB : (run M n tb b).state = q) :
-    (run M n (leftTime k ta a + (tb - leftTime k tb b)) (mix k a b)).state = q := by
-  change (run M n (elapsed k ta tb a b) (mix k a b)).state = q
+/-- Equal prefix records give an actual mixed checkpoint, including every
+cell written on either half, the active head position, and the control state.
+The two source heads also finish on the same side. -/
+theorem checkpoint (k ta tb : ℕ) (a b : Cfg M n)
+    (same : left k a = left k b) (word : record k ta a = record k tb b) :
+    run M n (elapsed k ta tb a b) (mix k a b) = mix k (run M n ta a) (run M n tb b) ∧
+      left k (run M n ta a) = left k (run M n tb b) := by
   by_cases moveA : ∃ t, ta = t + 1 ∧ left k a = left k (step M n a)
   · obtain ⟨t, rfl, stay⟩ := moveA
     rw [tickA k t tb a b same stay]
-    exact splice_run k t tb (step M n a) b q (stay.symm.trans same)
-      (by simpa [record, stay] using word) endA endB
+    exact checkpoint k t tb (step M n a) b (stay.symm.trans same)
+      (by simpa [record, stay] using word)
   by_cases moveB : ∃ t, tb = t + 1 ∧ left k b = left k (step M n b)
   · obtain ⟨t, rfl, stay⟩ := moveB
     rw [tickB k ta t a b same]
-    exact splice_run k ta t a (step M n b) q (same.trans stay)
-      (by simpa [record, stay] using word) endA endB
+    exact checkpoint k ta t a (step M n b) (same.trans stay)
+      (by simpa [record, stay] using word)
   cases ta with
   | zero =>
     cases tb with
-    | zero => simpa [elapsed, leftTime, mix, run] using
-        (show (if left k a then a.state else b.state) = q by split <;> assumption)
+    | zero => exact ⟨rfl, same⟩
     | succ tb =>
       have cb := fun e => moveB ⟨tb, rfl, e⟩
       simp only [record, if_neg cb] at word
@@ -260,9 +259,21 @@ theorem splice_run (k ta tb : ℕ) (a b : Cfg M n) (q : Fin M.numStates)
       have side' : left k (step M n a) = left k (step M n b) := by
         cases ha : left k (step M n a) <;> cases hb : left k (step M n b) <;>
           cases h : left k a <;> simp_all
-      exact splice_run k ta tb _ _ q side' word.2 endA endB
+      exact checkpoint k ta tb _ _ side' word.2
 termination_by ta + tb
 decreasing_by all_goals omega
+
+/-- Take the left computation from a and the right computation from b. Equal
+arrival-state words suffice; the spent time is exactly the sum of the
+chosen sides' step counts. Both source prefixes end in the indicated state. -/
+theorem splice_run (k ta tb : ℕ) (a b : Cfg M n) (q : Fin M.numStates)
+    (same : left k a = left k b) (word : record k ta a = record k tb b)
+    (endA : (run M n ta a).state = q) (endB : (run M n tb b).state = q) :
+    (run M n (leftTime k ta a + (tb - leftTime k tb b)) (mix k a b)).state = q := by
+  obtain ⟨mixed, _⟩ := checkpoint k ta tb a b same word
+  change (run M n (elapsed k ta tb a b) (mix k a b)).state = q
+  rw [mixed]
+  simp [mix, endA, endB]
 
 /-- At least one complementary splice reaches the same final state before
 the original common deadline. There is no need to record crossing times. -/
@@ -278,6 +289,79 @@ theorem splice_within_clock {k T ta tb : ℕ} {a b : Cfg M n} {q : Fin M.numStat
     have leftB := leftTime_le k tb b
     exact Or.inr ⟨_, by omega, splice_run k tb ta b a q same.symm word.symm endB endA⟩
 
+/-- Complementary mixed prefixes partition the two original step counts. -/
+theorem elapsed_swap (k ta tb : ℕ) (a b : Cfg M n) :
+    elapsed k ta tb a b + elapsed k tb ta b a = ta + tb := by
+  have := leftTime_le k ta a
+  have := leftTime_le k tb b
+  unfold elapsed
+  omega
+
+/-- Running the second segment from the full configuration the first segment reached. -/
+theorem run_append (p s : ℕ) (c : Cfg M n) :
+    run M n (p+s) c = run M n s (run M n p c) := by
+  induction s with
+  | zero => simp
+  | succ s ih => rw [Nat.add_succ, run_succ_right, ih, run_succ_right M n s]
+
+/-- Repartitioning a checkpoint preserves the entire mixed configuration when
+the supplying head stays on the same side and the two tapes agree in the band. -/
+theorem mix_recut (k j : ℕ) (a b : Cfg M n) (head : left k a = left j a)
+    (band : ∀ i : Fin (tapeSize M n), min k j ≤ i.val → i.val < max k j →
+      a.tape i = b.tape i) :
+    mix k a b = mix j a b := by
+  apply cfg_ext
+  · simp only [mix, head]
+  · simp only [mix, head]
+  · intro i
+    by_cases hk : i.val < k <;> by_cases hj : i.val < j <;> simp [mix, hk, hj]
+    · apply band <;> omega
+    · symm
+      apply band <;> omega
+
+/-- After a first splice, move the cut and run the second splice from the
+configuration actually reached. The band hypothesis compares the contents
+of the two source tapes *after* the prefix, including every earlier write. -/
+theorem two_cut_checkpoint (k j pa pb sa sb : ℕ) (a b : Cfg M n)
+    (side : left k a = left k b) (pre : record k pa a = record k pb b)
+    (headA : left k (run M n pa a) = left j (run M n pa a))
+    (headB : left k (run M n pb b) = left j (run M n pb b))
+    (band : ∀ i : Fin (tapeSize M n), min k j ≤ i.val → i.val < max k j →
+      (run M n pa a).tape i = (run M n pb b).tape i)
+    (post : record j sa (run M n pa a) = record j sb (run M n pb b)) :
+    run M n (elapsed k pa pb a b + elapsed j sa sb (run M n pa a) (run M n pb b))
+      (mix k a b) = mix j (run M n (pa+sa) a) (run M n (pb+sb) b) := by
+  obtain ⟨reached, heads⟩ := checkpoint k pa pb a b side pre
+  rw [run_append, reached, mix_recut k j _ _ headA band, run_append pa sa, run_append pb sb]
+  exact (checkpoint j sa sb _ _ (headA.symm.trans (heads.trans headB)) post).1
+
+/-- At least one of the complementary two-cut computations finishes on time.
+Their combined duration counts each step of the two source runs exactly once. -/
+theorem two_cut_within_clock {k j pa pb sa sb T : ℕ} {a b : Cfg M n} {q : Fin M.numStates}
+    (side : left k a = left k b) (pre : record k pa a = record k pb b)
+    (headA : left k (run M n pa a) = left j (run M n pa a))
+    (headB : left k (run M n pb b) = left j (run M n pb b))
+    (band : ∀ i : Fin (tapeSize M n), min k j ≤ i.val → i.val < max k j →
+      (run M n pa a).tape i = (run M n pb b).tape i)
+    (post : record j sa (run M n pa a) = record j sb (run M n pb b))
+    (budget : (pa + sa) + (pb + sb) ≤ 2 * T)
+    (endA : (run M n (pa+sa) a).state = q) (endB : (run M n (pb+sb) b).state = q) :
+    (∃ t ≤ T, (run M n t (mix k a b)).state = q) ∨
+      ∃ t ≤ T, (run M n t (mix k b a)).state = q := by
+  have preSum := elapsed_swap k pa pb a b
+  have postSum := elapsed_swap j sa sb (run M n pa a) (run M n pb b)
+  by_cases quick : elapsed k pa pb a b + elapsed j sa sb (run M n pa a) (run M n pb b) ≤ T
+  · refine Or.inl ⟨_, quick, ?_⟩
+    rw [two_cut_checkpoint k j pa pb sa sb a b side pre headA headB band post]
+    simp [mix, endA, endB]
+  · refine Or.inr ⟨elapsed k pb pa b a + elapsed j sb sa (run M n pb b) (run M n pa a),
+      by omega, ?_⟩
+    rw [two_cut_checkpoint k j pb pa sb sa b a side.symm pre.symm headB headA
+      (fun i lo hi => (band i lo hi).symm) post.symm]
+    simp [mix, endA, endB]
+
+#print axioms checkpoint
+#print axioms two_cut_within_clock
 #print axioms splice_run
 #print axioms splice_within_clock
 
