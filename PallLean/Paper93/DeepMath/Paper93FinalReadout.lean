@@ -83,6 +83,14 @@ theorem paper93_no_encodedSATDecider_of_paperGodMoveTransportPort
       DTMDecidesSATWithEncoding enc M) :=
   no_DTMDecidesSATWithEncoding_of_paperGodMoveTransportPort enc H
 
+/-- The one-step decider refutes uniform God-Move transport for the
+positive-only formula type used by this endpoint. -/
+theorem paper93_no_positiveThreeCNF_godMoveTransportPort (enc : ThreeCNFEncoding) :
+    ¬ PaperGodMoveTransportPort enc := by
+  obtain ⟨M, correct⟩ := paper93_positiveThreeCNF_has_uniform_decider
+  exact fun transport =>
+    paper93_no_encodedSATDecider_of_paperGodMoveTransportPort enc transport ⟨M, correct enc⟩
+
 /-- Book-1 CEW/SPDP readout: the epistemic-boundary route rules out encoded SAT
 deciders once its explicit CEW, SPDP, hard-family, and transport obligations are
 supplied. -/
@@ -114,6 +122,7 @@ now off the active Paper93 final readout path.
 #print axioms paper93_lowActionStrictPort_iff_standardPvsNP
 #print axioms paper93_canonicalStrictGodMovePort_of_paperGodMoveTransportPort
 #print axioms paper93_no_encodedSATDecider_of_paperGodMoveTransportPort
+#print axioms paper93_no_positiveThreeCNF_godMoveTransportPort
 #print axioms paper93_no_encodedSATDecider_of_book1CEWSPDP
 #print axioms paper93_standardPvsNP_of_book1CEWSPDP
 
