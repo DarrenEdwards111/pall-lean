@@ -1,4 +1,5 @@
 import PallLean.Paper93.DeepMath.NFrame.NFrameLagrangianTheorem
+import PallLean.Paper93.DeepMath.NFrame.ChargeAmplitude
 import PallLean.Paper93.DeepMath.NFrame.NFrameMainResults
 import PallLean.Paper93.DeepMath.NFrame.PillarSummary
 import PallLean.Paper93.DeepMath.CookLevin.CookLevinMainResults
@@ -7,6 +8,7 @@ import PallLean.Paper93.DeepMath.Paper93MasterTheorem
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthLowActionStrictPort
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthPaperGodMoveTransportBridge
 import PallLean.Paper93.DeepMath.PathB.ComputationalDepthBook1CEWRoute
+import PallLean.Paper93.DeepMath.PathB.NFrameRowSpaceMinimum
 import PallLean.GodMoveBooleanRowRank
 import PallLean.SignedMinorReversibleScan
 import PallLean.SignedMinorDynamicSpan
@@ -16,6 +18,9 @@ import PallLean.SignedObserverSharedBoundary
 import PallLean.SignedObserverHandshakeReplay
 import PallLean.SignedObserverHandshakeExamples
 import PallLean.SignedObserverMachineReplay
+import PallLean.SignedMinorPACCertificate
+import PallLean.SignedMinorPACPrediction
+import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
 /-!
@@ -72,6 +77,27 @@ gives the sum of the simulated clocks over all reply strings. When the two
 observers instead receive private row and column labels, the exact shared
 certificate width for a nonzero entry is the ceiling of the binary
 logarithm of the rank (`SignedObserverHandshakeExamples.common_minor_width`).
+
+In the §28.3 field action, fixing the compiled operator gives an exact
+infimum equal to the barrier. With a positive signed amplitude margin,
+the scaled charge vector attains the minimum (`NFrame.isGLB_S_NF_fixed_operator`,
+`NFrame.isLeast_S_NF_of_charge_margin`). For the common signed coefficient
+minor itself, `SignedMinorGramBarrier.common_minor_logDet_ge` bounds its
+regularized Gram log determinant below by its rank times log 2.
+
+The §18.1 coordinate challenges on this minor each admit an explicit
+rank-one response chosen for that target. For one shared response matrix,
+the number of exactly attainable targets is bounded by its rank
+(`SignedMinorPACCertificate.solved_targets_le_rank`). The gauge proxy
+has a correspondingly sharp action budget for faithfully encoding every
+row in a given space (`NFrameRowSpaceMinimum.faithful_action_budget_iff`).
+For approximate responses to the normalized coordinate targets, the
+least total squared error is the codimension of the shared space.
+`SignedMinorPACPrediction.polynomial_dimension_prediction_gain` shows
+that even the fractional improvement over predicting zero is eventually
+smaller than every fixed inverse power of the input length at polynomial
+dimension. SAT correctness concerns one decision bit per input. Deriving
+this coordinate accuracy from decisions is a separate proof obligation.
 -/
 
 namespace PallLean.Paper93.DeepMath
