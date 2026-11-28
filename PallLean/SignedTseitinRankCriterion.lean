@@ -26,12 +26,21 @@ noncomputable def commonPacking (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
 noncomputable def commonMinor (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :=
   minor (signedClause (tseitinAt n)) (commonPacking n hn heven) (Nat.log 2 n) translate
 
+theorem commonMinor_eq_repaired (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
+    commonMinor n hn heven =
+      minor (repair ∘ signedClause (tseitinAt n)) (commonPacking n hn heven) (Nat.log 2 n) translate :=
+  ((same_minor_neighbors n hn heven).choose_spec _).1
+
 theorem commonMinor_rank (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     (commonMinor n hn heven).rank = (n / 30).choose (Nat.log 2 n) :=
   ((same_minor_neighbors n hn heven).choose_spec _).2
 
 /-- Size of the encoded no-instance measured on the input to the DTM. -/
 noncomputable def inputLength (n : ℕ) := (encode (signedFormula (tseitinAt n))).length
+
+theorem repaired_input_length (n : ℕ) : (encode (yesInstance n)).length = inputLength n := by
+  obtain ⟨pre, tail, hbefore, hafter⟩ := (neighboring_answers n).1
+  simp [inputLength, hbefore, hafter]
 
 private theorem size_le_inputLength (n : ℕ) (hn : 100 ≤ n) (heven : 2 ∣ n) :
     n ≤ inputLength n := by
@@ -82,14 +91,15 @@ theorem eventually_exceeds_polynomial (C d : ℕ) :
 /-- Even overlapping logarithmic pools need superpolynomially many members
 to cover all the row indices of the common minor. -/
 theorem covers_require_superpolynomially_many_pools (d q : ℕ) :
-    ∃ N : ℕ, ∀ n ≥ N, ∀ hn : 100 ≤ n, ∀ heven : 2 ∣ n,
+    ∃ N : ℕ, ∀ n ≥ N, 2 ∣ n →
       ∀ pools : Finset (Finset (Fin (n / 30))),
         (∀ P ∈ pools, P.card ≤ Nat.log 2 n * d) →
         (∀ S : KSets (n / 30) (Nat.log 2 n), ∃ P ∈ pools, S.val ⊆ P) →
         inputLength n ^ q < pools.card := by
   obtain ⟨N, hlower⟩ := eventually_exceeds_polynomial 1 (q + d)
-  refine ⟨N, ?_⟩
-  intro n hN hn heven pools hsmall hcover
+  refine ⟨max 100 N, ?_⟩
+  intro n hstart heven pools hsmall hcover
+  obtain ⟨hn, hN⟩ := max_le_iff.mp hstart
   have hlarge := hlower n hN hn heven
   rw [one_mul, pow_add] at hlarge
   by_contra! hcard
