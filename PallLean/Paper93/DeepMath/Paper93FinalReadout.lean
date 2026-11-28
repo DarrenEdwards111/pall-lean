@@ -37,6 +37,7 @@ import PallLean.SignedOnePinWire
 import PallLean.SignedReadPhaseBudget
 import PallLean.SignedTreeGateWire
 import PallLean.SignedTwoSavedReads
+import PallLean.Paper93.DeepMath.PathB.ComputationalDepthHypercubeCompactSeparation
 import PallLean.SignedMinorGramBarrier
 import PallLean.CookLevinLiteralWitness
 
@@ -232,6 +233,15 @@ also suffices to compute the joint answer (`SignedTreeGateWire.four_leaf_reads`,
 `SignedTreeGateWire.jointAnswer_correct`). After a complete scan, every first
 distinction from an original input alternative has already occurred
 (`SignedInputDistinctions.Event.before_full_scan`).
+
+On the hypercube Tseitin CNFs, `Hypercube.one_pass_with_superpolynomial_resolution`
+gives an arbitrarily long encoded UNSAT formula whose every resolution refutation
+exceeds a prescribed polynomial in the actual bit length, even with line reuse
+and weakening. A fixed two-tape scan reads the signs of these clauses once
+and decides SAT for every canonical charge pattern in dimension at least two
+(`Hypercube.tapeAccepts_cube_iff`). A solver correct on arbitrary CNFs also
+rejects these odd-charge cubes before exhaustive search by verifying each local
+parity constraint (`Hypercube.reject_odd_cube_before_search`).
 
 On signed equality, distinguish the machine's written representations at
 first arrival at the query block. For any prescribed g there are arbitrarily
