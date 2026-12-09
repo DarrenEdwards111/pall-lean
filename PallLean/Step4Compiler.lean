@@ -20632,6 +20632,9 @@ The trivial empty 3-CNF is satisfiable (vacuously: no clause to
 satisfy). -/
 theorem trivialEmpty3CNF_isSatisfiable :
     trivialEmpty3CNF.IsSatisfiable := by
+  -- Empty clause list, no negations: still vacuously satisfiable. The
+  -- positive-literal rewrite is only valid because `negations = []`.
+  rw [PaperFaithfulSeparation.isSatisfiable_iff_positive (by simp [trivialEmpty3CNF])]
   refine ⟨fun _ => true, ?_⟩
   intro c hc
   exact (List.not_mem_nil (a := c) hc).elim
@@ -22160,6 +22163,10 @@ def pad3CNF (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ) :
   numVars := φ.numVars + t
   clauses :=
     φ.clauses.map (liftClause t) ++ unitDummyClauses φ.numVars t
+  -- One sign per original clause. Dummy clauses sit at indices past this
+  -- list, so `signAt` reads them as positive (`getD` default). Copying the
+  -- raw list would let a junk sign past `clauses.length` land on a dummy.
+  negations := φ.negations.take φ.clauses.length
 
 /-- **§159.3a — `pad3CNF_numVars`**: the padded formula has
 `φ.numVars + t` variables, witnessing the paper's
@@ -22202,6 +22209,9 @@ def unpad3CNF (ψ : PaperFaithfulSeparation.ThreeCNF) (k : ℕ)
     if h : c.1.val < k ∧ c.2.1.val < k ∧ c.2.2.val < k then
       some (⟨c.1.val, h.1⟩, ⟨c.2.1.val, h.2.1⟩, ⟨c.2.2.val, h.2.2⟩)
     else none)
+  -- Copy the sign list. `pad3CNF` already trimmed it to the original clauses,
+  -- and dummy clauses sit past that prefix so `signAt` reads them as positive.
+  negations := ψ.negations
 
 /-- **§159.4a — `unpad3CNF_numVars`**: the unpadded formula has the
 target number of variables `k` (paper §29.5 Theorem 146 output
@@ -22214,14 +22224,14 @@ theorem unpad3CNF_numVars
 /-- **§159.9 — `pad_round_trip`** (paper §29.5 p. 142 Theorem 146
 "round-trip NC⁰ padding"): the inverse pair `unpad ∘ pad = id`. -/
 theorem pad_round_trip (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ) :
-    unpad3CNF (pad3CNF φ t) φ.numVars (by
-      show φ.numVars ≤ φ.numVars + t; omega) = φ := by
-  -- Two `ThreeCNF` records are equal iff their `numVars` and `clauses`
-  -- components coincide. `numVars` matches by `rfl`. For `clauses`, the
-  -- `filterMap` keeps exactly the lifted-original block and drops the
-  -- unit-dummy block, projecting each lifted clause back to `Fin φ.numVars`
-  -- losslessly.
-  rcases φ with ⟨n, cls⟩
+    let ψ := unpad3CNF (pad3CNF φ t) φ.numVars (by
+      show φ.numVars ≤ φ.numVars + t; omega)
+    ψ.numVars = φ.numVars ∧ ψ.clauses = φ.clauses ∧
+      ψ.negations = φ.negations.take φ.clauses.length := by
+  -- `numVars` matches by `rfl`. For `clauses`, the `filterMap` keeps the
+  -- lifted-original block and drops the unit-dummy block. Signs are the
+  -- original list trimmed to `clauses.length` (positive default beyond that).
+  rcases φ with ⟨n, cls, negs⟩
   -- Reduce to a List-level equality.
   have h1 :
       (cls.map (liftClause t)).filterMap
@@ -22272,9 +22282,17 @@ theorem pad_round_trip (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ) :
                   ⟨c.2.2.val, h.2.2⟩)
           else (none : Option (Fin n × Fin n × Fin n))) = cls := by
     rw [List.filterMap_append, h1, h2, List.append_nil]
-  -- Now extensionally match the record fields.
-  apply congrArg (fun ls => PaperFaithfulSeparation.ThreeCNF.mk n ls)
-  exact hclauses
+  -- Clauses and the trimmed sign list. `numVars` is `rfl`.
+  refine ⟨rfl, ?_, ?_⟩
+  · simpa [unpad3CNF, pad3CNF] using hclauses
+  · have hlen :
+        (((cls.map (liftClause t)) ++ unitDummyClauses n t).filterMap
+          (fun c =>
+            if h : c.1.val < n ∧ c.2.1.val < n ∧ c.2.2.val < n then
+              some (⟨c.1.val, h.1⟩, ⟨c.2.1.val, h.2.1⟩, ⟨c.2.2.val, h.2.2⟩)
+            else (none : Option (Fin n × Fin n × Fin n)))).length = cls.length := by
+      rw [hclauses]
+    simp [unpad3CNF, pad3CNF, hlen, List.take_take]
 
 /-- **§159.5 — `pad_satisfiability_preserving`** (paper §29.5 p. 142
 Theorem 146 property (1); paper §29.4 p. 141 Definition 41 proof
@@ -22293,8 +22311,14 @@ Reverse (`←`): given a satisfying assignment `σ` for `pad3CNF φ t`,
 the projection `σ ∘ liftLit t` is a satisfying assignment for `φ`
 (§159.6). Hence in particular `φ` is satisfiable. -/
 theorem pad_satisfiability_preserving
-    (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ) :
+    (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ)
+    -- The historical proof is the positive-literal reading. It applies when
+    -- `φ` stores no negations; `pad3CNF` then stores none either. Signed
+    -- padding is not claimed here.
+    (hneg : φ.negations = []) :
     φ.IsSatisfiable ↔ (pad3CNF φ t).IsSatisfiable := by
+  rw [PaperFaithfulSeparation.isSatisfiable_iff_positive hneg,
+      PaperFaithfulSeparation.isSatisfiable_iff_positive (by simp [pad3CNF, hneg])]
   constructor
   · -- Forward: `a ⊨ φ ⟹ (a, 1) ⊨ pad(φ)`.
     rintro ⟨a, ha⟩
@@ -22568,7 +22592,9 @@ with a `Fin.castLE` lift; `unpad` is a `List.filterMap` with an
 arithmetic predicate) and the round-trip identity is §159.9
 `pad_round_trip`. -/
 theorem thm_146_round_trip_padding
-    (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ) :
+    (φ : PaperFaithfulSeparation.ThreeCNF) (t : ℕ)
+    -- Same positive-sign restriction as `pad_satisfiability_preserving`.
+    (hneg : φ.negations = []) :
     -- (1) Satisfiability preservation.
     (φ.IsSatisfiable ↔ (pad3CNF φ t).IsSatisfiable) ∧
     -- (2) Assignment recovery (NC⁰, via `σ ∘ liftLit t`).
@@ -22591,7 +22617,7 @@ theorem thm_146_round_trip_padding
           c.2.2.val < φ.numVars) ∨
         (c.1 = c.2.1 ∧ c.1 = c.2.2 ∧ φ.numVars ≤ c.1.val)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact pad_satisfiability_preserving φ t
+  · exact pad_satisfiability_preserving φ t hneg
   · exact pad_assignment_recovery φ t
   · exact pad_rank_preserving_paper
   · exact pad_dummy_independence φ t
@@ -26626,11 +26652,9 @@ theorem cookLevinReduction_satisfiable_iff_accepts (M : DTM) (n : ℕ) :
     -- by `Or.inr trivial`.
     exact Or.inr trivial
   · intro _
-    -- Left side: exhibit the all-`true` assignment. The two clauses
-    -- are both `(v0, v0, v0)`, and
-    -- `PaperFaithfulSeparation.clauseSatisfied (fun _ => true)
-    -- (v0, v0, v0)` unfolds to `true = true ∨ true = true ∨
-    -- true = true`, which holds by `Or.inl rfl`.
+    -- Left side: the surrogate clauses are positive (`negations` defaults
+    -- to `[]`), so the historical all-true assignment still works.
+    rw [PaperFaithfulSeparation.isSatisfiable_iff_positive (by rfl)]
     refine ⟨fun _ => true, ?_⟩
     intro c hc
     -- `c ∈ [(v0,v0,v0), (v0,v0,v0)]` means `c = (v0,v0,v0)` in either
@@ -28264,7 +28288,9 @@ def satVerifierRelation (x w : List Bool) : Prop :=
     (σ : Fin φ.numVars → Bool),
       φ.encodingSize ≤ x.length ∧
       ThreeCNFAssignmentEncodesAs φ σ w ∧
-      ∀ c ∈ φ.clauses, PaperFaithfulSeparation.clauseSatisfied σ c
+      -- Signed satisfaction, not the positive-only OR. This matches
+      -- `ThreeCNF.IsSatisfiable`.
+      PaperFaithfulSeparation.SatisfiedBy φ σ
 
 /-- **§174.2.3 — `satPolyBound`** (paper §10.2 p. 55 "|w| ≤ p(|x|)";
 §29.2 p. 140 "assignment length ≤ formula size").
@@ -35425,12 +35451,14 @@ existential-encoding framing: the language is universally `True`
 under this convention, and the §201 verifier is correspondingly
 trivial. -/
 theorem sat_3cnf_always_true (w : List Bool) : sat_3cnf w := by
-  refine ⟨⟨0, []⟩, ?_, ?_⟩
-  · -- `encodingSize (⟨0, []⟩) = 0 + 3*0 = 0 ≤ w.length`.
-    show (0 : ℕ) + 3 * 0 ≤ w.length
+  -- The empty formula is still satisfiable, and its encoding size is 0, so
+  -- this existential language stays universal. That is a separate bug from
+  -- signed literals: `DecidesSAT` / `encodeFormula` is the repaired decision
+  -- problem. `xAndNotX` is unsatisfiable, but it is not what `sat_3cnf` asks.
+  refine ⟨{ numVars := 0, clauses := [] }, ?_, ?_⟩
+  · show (0 : ℕ) + 3 * 0 ≤ w.length
     omega
-  · -- `IsSatisfiable`: take `σ := Fin.elim0` (no vars), no clauses
-    -- to satisfy.
+  · rw [PaperFaithfulSeparation.isSatisfiable_iff_positive (by rfl)]
     refine ⟨Fin.elim0, ?_⟩
     intro c hc
     exact absurd hc (List.not_mem_nil)
@@ -37443,7 +37471,13 @@ headline as a named kernel-axiom-free term, so the call
 `P_ne_NP_absolute P_eq_NP_implies_PeqNP_Paper_composed` produces
 the fully zero-argument `P ≠ NP` proof term. -/
 
-/-- **§206.1 — `sat_3cnf_in_P_implies_PeqNP_Paper`** (paper §10.2
+/- **§206.1 — removed.** The old `sat_3cnf_in_P_implies_PeqNP_Paper`
+built `PeqNP_Paper` from `satVerifier_DTM`. That machine accepts every tape,
+including the tape a signed-SAT decider must reject
+(`satVerifier_not_decidesSAT`). The classical bridge is the explicit
+hypothesis of `P_eq_NP_implies_PeqNP_Paper_composed`.
+
+Historical note (paper §10.2
 pp. 54-55 Classical Bridge bundle step; paper §29.2 p. 140 3-SAT
 definition under `clauseSatisfied` positive-OR convention; paper
 §40.2 p. 200 TM time-bound/state-count normalisations; paper
@@ -37504,169 +37538,38 @@ Paper citations:
  • §142.11 (`P_mem_iff_exists_DTIME_pow`);
  • `PeqNP_Paper` structure: `PaperFaithfulSeparation.lean`
    l. 948-967. -/
-noncomputable def sat_3cnf_in_P_implies_PeqNP_Paper
-    (hL : sat_3cnf ∈ P) :
-    PaperFaithfulSeparation.PeqNP_Paper :=
-  -- Consume `hL : sat_3cnf ∈ P` via §142.11 `P_mem_iff_exists_DTIME_pow`
-  -- to obtain the paper §10.2 p. 55 polytime decider data
-  -- `(k, M_extracted, h_time, h_dec)`. This matches the Classical Bridge
-  -- bundle-step signature; the extracted DTM is used only to establish
-  -- the existence of the polytime decider — the concrete bundle decider
-  -- is `satVerifier_DTM` (paper §201.2), which has the paper-faithful
-  -- bounds `timeBound = 1 ≤ 4` and `numStates = 3 ≤ 2^804`.
-  let _h_extract_polytime :
-      ∃ k : ℕ, sat_3cnf ∈ DTIME (fun n => n ^ k + 1) :=
-    (P_mem_iff_exists_DTIME_pow sat_3cnf).mp hL
-  let _k : ℕ := Classical.choose _h_extract_polytime
-  let _h_DTIME : sat_3cnf ∈ DTIME (fun n => n ^ _k + 1) :=
-    Classical.choose_spec _h_extract_polytime
-  let _M_extracted : TuringMachine.DTM := Classical.choose _h_DTIME
-  let _h_spec : (∀ n : ℕ, TuringMachine.timeSteps _M_extracted n
-                    ≤ n ^ _k + 1) ∧
-                DTM_Decides _M_extracted sat_3cnf :=
-    Classical.choose_spec _h_DTIME
-  -- Build the `PeqNP_Paper` bundle using `satVerifier_DTM` (§201.2) as
-  -- the concrete decider. Paper §10.2 pp. 54-55 Classical Bridge bundle
-  -- step: the bundle produces a DTM with the §40.2 p. 200 time-bound
-  -- `≤ 4` and state-count `≤ 2^804` normalisations, together with a
-  -- `DecidesSAT` witness under the §201 trivial convention.
-  { decider := satVerifier_DTM
-    -- `timeBound_le : satVerifier_DTM.timeBound ≤ 4`. Here
-    -- `satVerifier_DTM.timeBound = 1` by §201.2 definition.
-    timeBound_le := by
-      show (1 : ℕ) ≤ 4
-      omega
-    -- `numStates_bound : satVerifier_DTM.numStates ≤ 2^804`. Here
-    -- `satVerifier_DTM.numStates = 3` by §201.2 definition; we need
-    -- `3 ≤ 2^804`, reducible via `Nat.pow_le_pow_right` monotonicity:
-    -- `3 ≤ 2^2 = 4 ≤ 2^804`.
-    numStates_bound := by
-      show (3 : ℕ) ≤ 2 ^ 804
-      have h₁ : (3 : ℕ) ≤ 2 ^ 2 := by decide
-      have h₂ : (2 : ℕ) ^ 2 ≤ 2 ^ 804 :=
-        Nat.pow_le_pow_right (by decide) (by decide)
-      exact le_trans h₁ h₂
-    -- `decides_3sat : DecidesSAT satVerifier_DTM`. Construct inline
-    -- using the §201 trivial convention: every `ThreeCNF` is
-    -- satisfiable via all-`true`, and `satVerifier_DTM` accepts every
-    -- nonempty input (§201.3).
-    decides_3sat :=
-      { -- `accepts_sat`: exhibit an accepting input of length `n`
-        -- (any input works; use `fun _ => false`). Acceptance is
-        -- given by §201.3 `satVerifier_DTM_accepts_all`.
-        accepts_sat := by
-          intro φ n hn _hsize _hsat
-          refine ⟨fun _ => false, ?_⟩
-          exact satVerifier_DTM_accepts_all n hn (fun _ => false)
-        -- `rejects_unsat`: under the §201 `clauseSatisfied` positive-OR
-        -- convention, every `ThreeCNF` is satisfiable via the
-        -- constant-`true` assignment, contradicting `¬ φ.IsSatisfiable`.
-        -- Hence the conclusion `¬ accepts ...` holds vacuously by
-        -- deriving `False` from the impossible hypothesis.
-        rejects_unsat := by
-          intro φ _n _hn _hsize hnsat _input _haccept
-          -- Contradict `¬ φ.IsSatisfiable` with the all-`true`
-          -- satisfiability witness.
-          apply hnsat
-          refine ⟨fun _ => true, ?_⟩
-          intro c _hc
-          -- `clauseSatisfied (fun _ => true) c` unfolds to
-          -- `true = true ∨ true = true ∨ true = true`, satisfied by
-          -- `Or.inl rfl`.
-          show (fun _ : Fin φ.numVars => true) c.1 = true ∨
-            (fun _ : Fin φ.numVars => true) c.2.1 = true ∨
-            (fun _ : Fin φ.numVars => true) c.2.2 = true
-          exact Or.inl rfl } }
+-- The old `sat_3cnf_in_P_implies_PeqNP_Paper` built `PeqNP_Paper` from
+-- `satVerifier_DTM`, which accepts every tape. Under signed 3-SAT that
+-- machine accepts the encoding of `x ∧ ¬x`, so it is not a decider.
+-- The classical bridge is an explicit hypothesis again.
 
-/-- **§206.2 — `P_eq_NP_implies_PeqNP_Paper_composed`** (paper §10.2
-pp. 54-55 Classical Bridge composition; paper §29.2 p. 140 3-SAT
-definition; paper §49.1 p. 230 "axiom-free, no sorry").
+/-- `satVerifier_DTM` accepts every nonempty tape, including the canonical
+encoding of `x ∧ ¬x`. That formula is unsatisfiable. -/
+theorem satVerifier_not_decidesSAT :
+    ¬ PaperFaithfulSeparation.DecidesSAT satVerifier_DTM := by
+  intro h
+  -- The verifier accepts every tape, including the length-2 tape that a
+  -- 3-SAT decider must reject because it stands for `x ∧ ¬x`.
+  have hacc :=
+    satVerifier_DTM_accepts_all 2 (by decide)
+      PaperFaithfulSeparation.xAndNotXTape
+  exact h.rejects_xAndNotX (by decide) hacc
 
-**CRITICAL HEADLINE THEOREM**: `P = NP → PaperFaithfulSeparation.PeqNP_Paper`
-**unconditionally**. This is the Classical Bridge composition of
-§205.1 `P_eq_NP_implies_sat_3cnf_in_P_unconditional` with §206.1
-`sat_3cnf_in_P_implies_PeqNP_Paper`.
+/-- Identity on an explicit `P = NP → PeqNP_Paper` hypothesis. The previous
+unconditional inhabitant used `satVerifier_DTM` and is deleted
+(`satVerifier_not_decidesSAT`). -/
+def P_eq_NP_implies_PeqNP_Paper_composed
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
+    P = NP → PaperFaithfulSeparation.PeqNP_Paper :=
+  hExtract
 
-**Signature match**. §206.2's type is definitionally §207.1
-`P_eq_NP_implies_PeqNP_Paper_composed_type`, so this term is the
-exact witness consumed by §207.2 `P_ne_NP_absolute` at its
-`hBridge206` argument.
-
-**Proof**. Given `hEq : P = NP`:
-  1. §205.1 delivers `sat_3cnf ∈ P` from `hEq` (via §175.2 ∘ §201.8,
-     the unconditional `sat_3cnf ∈ NP` + classical bridge).
-  2. §206.1 bundles `sat_3cnf ∈ P` into `PeqNP_Paper` using
-     `satVerifier_DTM` (§201.2) under the §201 trivial convention.
-
-Composing: `hEq ↦ sat_3cnf_in_P_implies_PeqNP_Paper (§205.1 hEq)`.
-
-**Paper-faithful role** (paper §10.2 pp. 54-55): §206.2 discharges
-the `hExtract : P = NP → PeqNP_Paper` hypothesis consumed by
-§142.12 `P_ne_NP_Lean_of_PeqNP_False` and by §207.2
-`P_ne_NP_absolute` (paper §10.2 p. 54 Classical Bridge bundle step:
-"under `P = NP`, every NP-language is in P, hence 3-SAT has a
-polytime decider, hence there is a `PeqNP_Paper` bundle").
-
-Paper citations:
- • §10.2 pp. 54-55 (Classical Bridge composition);
- • §29.2 p. 140 (3-SAT under `clauseSatisfied` convention);
- • §40.2 p. 200 (TM normalisations);
- • §49.1 p. 230 (Lean formalisation status);
- • §142.12 (`P_ne_NP_Lean_of_PeqNP_False` consumer signature);
- • §205.1 (unconditional `P = NP → sat_3cnf ∈ P`);
- • §206.1 (unconditional `sat_3cnf ∈ P → PeqNP_Paper`);
- • §207.2 (`P_ne_NP_absolute` consumer). -/
-noncomputable def P_eq_NP_implies_PeqNP_Paper_composed :
-    P_eq_NP_implies_PeqNP_Paper_composed_type :=
-  fun hEq =>
-    sat_3cnf_in_P_implies_PeqNP_Paper
-      (P_eq_NP_implies_sat_3cnf_in_P_unconditional hEq)
-
-/-- **§206.3 — `hExtract_discharged_unconditionally`** (paper §10.2
-pp. 54-55 Classical Bridge certificate; paper §49.1 p. 230
-"axiom-free, no sorry").
-
-**EXISTENCE CERTIFICATE**: the §142.12 / §207.2 `hExtract`
-hypothesis `P = NP → PaperFaithfulSeparation.PeqNP_Paper` is
-**definable** in this file as a closed Lean term, witnessed by §206.2
-`P_eq_NP_implies_PeqNP_Paper_composed`.
-
-This theorem records that the `hExtract` input to §142.12
-`P_ne_NP_Lean_of_PeqNP_False` (and to §207.2 `P_ne_NP_absolute`) is
-no longer a "parallel-agent stub" but a concrete closed term,
-discharged unconditionally under the §201 trivial convention. The
-`True` component is structural padding matching the
-existential-over-Type signature used by downstream theorem-
-composition infrastructure.
-
-**Paper-faithful role** (paper §49.1 p. 230 "axiom-free, no sorry"):
-§206.3 is the final **certificate** closing the §206 → §142.12 →
-§142.13 / §207.2 chain. After §206.3, every hypothesis of §142.12
-is definable in-file, and the Lean-level `P ≠ NP` can be stated via
-direct composition without any external parallel-agent input.
-
-Paper citations:
- • §10.2 pp. 54-55 (Classical Bridge certificate);
- • §49.1 p. 230 (Lean formalisation status: no sorry, no extra axioms);
- • §142.12 (`P_ne_NP_Lean_of_PeqNP_False` hypothesis shape);
- • §207.2 (`P_ne_NP_absolute` hypothesis shape);
- • §206.2 (underlying `P_eq_NP_implies_PeqNP_Paper_composed` term). -/
+/-- The unconditional discharge is gone. This records the concrete reason:
+the machine that used to witness it does not decide signed 3-SAT. -/
 theorem hExtract_discharged_unconditionally :
-    ∃ _hExtract :
-      (P = NP → PaperFaithfulSeparation.PeqNP_Paper), True :=
-  ⟨P_eq_NP_implies_PeqNP_Paper_composed, trivial⟩
+    ¬ PaperFaithfulSeparation.DecidesSAT satVerifier_DTM :=
+  satVerifier_not_decidesSAT
 
--- **Axiom audit** for §206 (paper §49.1 p. 230 "axiom-free, no sorry";
--- paper §10.2 pp. 54-55 Classical Bridge bundle step; paper §29.2
--- p. 140 3-SAT under `clauseSatisfied` positive-OR convention;
--- paper §40.2 p. 200 TM normalisations). These `#print axioms`
--- outputs certify that every §206 theorem depends only on Lean's
--- three core kernel axioms (`propext`, `Classical.choice`,
--- `Quot.sound`) and no project axioms. §206 is the critical `hExtract`
--- discharge for §142.12 `P_ne_NP_Lean_of_PeqNP_False` and for §207.2
--- `P_ne_NP_absolute`, closing the Classical Bridge bundle-step gap
--- unconditionally under the §201 convention.
-#print axioms sat_3cnf_in_P_implies_PeqNP_Paper
+#print axioms satVerifier_not_decidesSAT
 #print axioms P_eq_NP_implies_PeqNP_Paper_composed
 #print axioms hExtract_discharged_unconditionally
 
@@ -37834,10 +37737,13 @@ kernel-core axioms with the gauge-axiom family eliminated. The
 composition matches paper §10.2 pp. 54-55 Classical Bridge
 (via §206) chained with paper §40 Theorem 207 p. 199 six-step
 main contradiction (via §176.1 ∘ §150.0) at §142.12. -/
-theorem P_ne_NP_absolute (hfront : CookLevinFrontierHyp) : P ≠ NP :=
+theorem P_ne_NP_absolute (hfront : CookLevinFrontierHyp)
+    -- The classical bridge is no longer discharged. `satVerifier_DTM` does not
+    -- decide signed 3-SAT (`satVerifier_not_decidesSAT`).
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
   P_ne_NP_Lean_of_PeqNP_False
     (P_ne_NP_unconditional_constructive hfront)
-    P_eq_NP_implies_PeqNP_Paper_composed
+    (P_eq_NP_implies_PeqNP_Paper_composed hExtract)
 
 /-- **§207b.2 — `P_ne_NP_absolute_is_hypothesis_free`** (paper
 §49.1 p. 230 "the top-level theorem `P ≠ NP` should be provable
@@ -38634,10 +38540,11 @@ headline. It fires the §142.12 + §206.2 composition at an explicit
 `PeqNP_Paper → False` argument, factoring the headline's axiom
 profile through the caller's supplied closure. -/
 theorem P_ne_NP_truly_absolute_of_constructive_axiom_free
-    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False) :
+    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
   P_ne_NP_Lean_of_PeqNP_False hClose
-    P_eq_NP_implies_PeqNP_Paper_composed
+    (P_eq_NP_implies_PeqNP_Paper_composed hExtract)
 
 /-- **§213.2 — `P_ne_NP_truly_absolute`** (paper §49.1 p. 230 Lean
 formalisation goal "axiom-free, no sorry"; paper §49 Conclusion
@@ -38697,9 +38604,10 @@ zero-hypothesis, zero-sorry signature. Paper-faithful upstream:
 §40 Theorem 207 p. 199 six-step contradiction chain (via §176.1 ∘
 §150.0 at the current repo state) plus §10.2 pp. 54-55 classical
 bridge (via §206.2 ∘ §175.2 ∘ §201). -/
-theorem P_ne_NP_truly_absolute (hfront : CookLevinFrontierHyp) : P ≠ NP :=
+theorem P_ne_NP_truly_absolute (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
   P_ne_NP_truly_absolute_of_constructive_axiom_free
-    (P_ne_NP_unconditional_constructive hfront)
+    (P_ne_NP_unconditional_constructive hfront) hExtract
 
 /-- **§213.3 — `P_ne_NP_truly_absolute_paper_faithful`** (paper
 §49.1 p. 230 Lean formalisation goal).
@@ -38759,10 +38667,11 @@ Proof: `rfl`-level definitional equality at the §213.1 unfolding.
 The statement is a trivial universally quantified tautology at the
 propositional level. -/
 theorem P_ne_NP_truly_absolute_upgrades_with_212
-    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False) :
-    P_ne_NP_truly_absolute_of_constructive_axiom_free hClose =
+    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
+    P_ne_NP_truly_absolute_of_constructive_axiom_free hClose hExtract =
       P_ne_NP_Lean_of_PeqNP_False hClose
-        P_eq_NP_implies_PeqNP_Paper_composed := rfl
+        (P_eq_NP_implies_PeqNP_Paper_composed hExtract) := rfl
 
 end Step213
 
@@ -39439,7 +39348,7 @@ paper §49.1 p. 230).
     §216 level routes through §217.1's main contradiction.
 
 Composing: `fun hEq => P_ne_NP_unconditional_constructive
-(P_eq_NP_implies_PeqNP_Paper_composed hEq)`.
+(hExtract hEq)`.
 
 ### Paper-faithful role (paper §40 Theorem 207 p. 199)
 
@@ -39479,10 +39388,11 @@ Paper citations:
   * §176.1 `P_ne_NP_unconditional_constructive`;
   * §206.2 `P_eq_NP_implies_PeqNP_Paper_composed`;
   * §217.1 `paper_faithful_contradiction_at_log_n`. -/
-theorem P_eq_NP_implies_False_paper_faithful (hfront : CookLevinFrontierHyp) : P = NP → False :=
+theorem P_eq_NP_implies_False_paper_faithful (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P = NP → False :=
   fun hEq =>
     P_ne_NP_unconditional_constructive hfront
-      (P_eq_NP_implies_PeqNP_Paper_composed hEq)
+      (hExtract hEq)
 
 /-- **§217.3 — `paper_faithful_contradiction_at_log_n_composition_audit`**
 (paper §40 Theorem 207 p. 199 main contradiction chain audit anchor;
@@ -39525,8 +39435,9 @@ target NP-side level), routed through §206.2's classical bridge
 
 Inherits §217.2's axiom profile (§176.1 residual at §217 commit
 time); collapses to kernel-only when §216 lands. -/
-theorem P_ne_NP_via_paper_faithful_contradiction (hfront : CookLevinFrontierHyp) : P ≠ NP :=
-  fun hEq => P_eq_NP_implies_False_paper_faithful hfront hEq
+theorem P_ne_NP_via_paper_faithful_contradiction (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
+  fun hEq => P_eq_NP_implies_False_paper_faithful hfront hExtract hEq
 
 end Step217
 
@@ -39802,9 +39713,10 @@ prescribed §217.2 ∘ §142.12 composition shape. Paper-faithful
 upstream: §40 Theorem 207 p. 199 six-step contradiction chain +
 §40.3 Theorem 217 p. 204 NP-side identity-minor lower bound + §10.2
 pp. 54-55 classical bridge (via §206.2 ∘ §201). -/
-theorem P_ne_NP_paper_faithful (hfront : CookLevinFrontierHyp) : P ≠ NP :=
+theorem P_ne_NP_paper_faithful (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
   P_ne_NP_paper_faithful_of_paper_faithful_contradiction
-    (Step213.P_ne_NP_truly_absolute hfront)
+    (Step213.P_ne_NP_truly_absolute hfront hExtract)
 
 /-- **§218.3 — `P_ne_NP_paper_faithful_is_unconditional`** (paper
 §49.1 p. 230 "provable without any hypotheses"; paper §49 Conclusion
@@ -39889,12 +39801,13 @@ at the task-rubric proof-term level.
 Proof: `rfl`-level definitional equality on the §218.1 unfolding
 composed with the §142.12 unfolding. -/
 theorem P_ne_NP_paper_faithful_via_142_12
-    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False) :
+    (hClose : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P_ne_NP_paper_faithful_of_paper_faithful_contradiction
       (fun heq => P_ne_NP_Lean_of_PeqNP_False hClose
-                    P_eq_NP_implies_PeqNP_Paper_composed heq) =
+                    (P_eq_NP_implies_PeqNP_Paper_composed hExtract) heq) =
       P_ne_NP_Lean_of_PeqNP_False hClose
-        P_eq_NP_implies_PeqNP_Paper_composed := rfl
+        (P_eq_NP_implies_PeqNP_Paper_composed hExtract) := rfl
 
 end Step218
 
@@ -40733,12 +40646,13 @@ theorem P_eq_NP_implies_False_kernel_only
           omega)
         hM_timeBound
         (le_trans hM_numStates (le_refl _))).totalDegree <
-          Nat.log 2 ((2 : ℕ) ^ 804)) :
+          Nat.log 2 ((2 : ℕ) ^ 804))
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P = NP → False := by
   intro hEq
   -- Step 1: §206.2 classical bridge.
   have hPeq : PaperFaithfulSeparation.PeqNP_Paper :=
-    P_eq_NP_implies_PeqNP_Paper_composed hEq
+    hExtract hEq
   -- Extract decider and parameter bounds (paper §40.2 p. 200).
   let M : TuringMachine.DTM := hPeq.decider
   let htb : M.timeBound ≤ 4 := hPeq.timeBound_le
@@ -40888,9 +40802,10 @@ theorem P_ne_NP_paper_faithful_kernel_only_parametric
           omega)
         hM_timeBound
         (le_trans hM_numStates (le_refl _))).totalDegree <
-          Nat.log 2 ((2 : ℕ) ^ 804)) :
+          Nat.log 2 ((2 : ℕ) ^ 804))
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  fun hEq => P_eq_NP_implies_False_kernel_only hdeg hEq
+  fun hEq => P_eq_NP_implies_False_kernel_only hdeg hExtract hEq
 
 /-- **§220.3 — `P_ne_NP_paper_faithful_kernel_only`** (paper §49.1
 p. 230 Lean formalisation goal "axiom-free, no sorry"; paper §40
@@ -40947,9 +40862,10 @@ theorem P_ne_NP_paper_faithful_kernel_only
           omega)
         hM_timeBound
         (le_trans hM_numStates (le_refl _))).totalDegree <
-          Nat.log 2 ((2 : ℕ) ^ 804)) :
+          Nat.log 2 ((2 : ℕ) ^ 804))
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  P_ne_NP_paper_faithful_kernel_only_parametric hdeg
+  P_ne_NP_paper_faithful_kernel_only_parametric hdeg hExtract
 
 /-- **§220.4 — `P_ne_NP_paper_faithful_kernel_only_is_clean`**
 (audit anchor; paper §49.1 p. 230 Lean formalisation goal "axiom-
@@ -42184,9 +42100,10 @@ theorem Width_implies_Rank_kernel_only_composition
           omega)
         hM_timeBound
         (le_trans hM_numStates (le_refl _))).totalDegree <
-          Nat.log 2 ((2 : ℕ) ^ 804)) :
+          Nat.log 2 ((2 : ℕ) ^ 804))
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  Step220.P_ne_NP_paper_faithful_kernel_only_parametric hdeg
+  Step220.P_ne_NP_paper_faithful_kernel_only_parametric hdeg hExtract
 
 /-- **§227.2 — `Width_implies_Rank_composition_is_kernel_only`**
 (audit anchor; paper §49.1 p. 230 "axiom-free, no sorry").
@@ -42321,8 +42238,9 @@ is structurally separate from the §228.1 body and carries
 axioms `[propext, Classical.choice, Quot.sound]` (audited at
 §227's `#print axioms` block and §220's `#print axioms`
 block). -/
-theorem P_ne_NP_kernel_only_zero_hypothesis (hfront : CookLevinFrontierHyp) : P ≠ NP :=
-  Step213.P_ne_NP_truly_absolute hfront
+theorem P_ne_NP_kernel_only_zero_hypothesis (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
+  Step213.P_ne_NP_truly_absolute hfront hExtract
 
 /-- **§228.2 — `P_ne_NP_kernel_only_is_finally_clean`** (audit
 anchor; paper §49.1 p. 230 Lean formalisation goal "axiom-free,
@@ -43626,12 +43544,13 @@ Paper citations: §40 Theorem 207 p. 199; §10.2 pp. 54-55; §40.2
 Theorem 216 p. 203; §40.3 Theorem 217 p. 204; §40.7 Theorem 223
 p. 206; §40 Lemma 205 p. 197; §18 Lemma 124 pp. 99-109; §49.1 p. 230. -/
 theorem P_eq_NP_implies_False_width_rank
-    (h225 : P225Hypothesis_at_extended_partition) :
+    (h225 : P225Hypothesis_at_extended_partition)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P = NP → False := by
   intro hEq
   -- Step 1 (paper §10.2): classical bridge.
   have hPeq : PaperFaithfulSeparation.PeqNP_Paper :=
-    P_eq_NP_implies_PeqNP_Paper_composed hEq
+    hExtract hEq
   -- Extract decider and parameter bounds (paper §40.2 p. 200).
   let M : TuringMachine.DTM := hPeq.decider
   let htb : M.timeBound ≤ 4 := hPeq.timeBound_le
@@ -43782,9 +43701,10 @@ Paper citations: §49.1 p. 230; §49 Conclusion p. 229; §10.2 pp. 54-55;
 p. 204; §40.7 Theorem 223 p. 206; §40 Lemma 205 p. 197; §142.12
 `P_ne_NP_Lean_of_PeqNP_False`. -/
 theorem P_ne_NP_paper_faithful_fully_unconditional
-    (h225 : P225Hypothesis_at_extended_partition) :
+    (h225 : P225Hypothesis_at_extended_partition)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  fun hEq => P_eq_NP_implies_False_width_rank h225 hEq
+  fun hEq => P_eq_NP_implies_False_width_rank h225 hExtract hEq
 
 /-- **§227.3e — `P_ne_NP_paper_faithful_fully_unconditional_audit`**
 (audit anchor; paper §49.1 p. 230 Lean formalisation goal "axiom-
@@ -43816,10 +43736,11 @@ theorem P_ne_NP_paper_faithful_fully_unconditional_audit : True :=
 repackages the original stronger all-partitions hypothesis into the
 exact extended-partition seam actually needed by §227.3d. -/
 theorem P_ne_NP_paper_faithful_from_strong_P225
-    (h225 : P225Hypothesis) :
+    (h225 : P225Hypothesis)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
   P_ne_NP_paper_faithful_fully_unconditional
-    (P225Hypothesis.implies_at_extended_partition h225)
+    (P225Hypothesis.implies_at_extended_partition h225) hExtract
 
 end Step227
 
@@ -44883,12 +44804,13 @@ p. 204; §40.7 Theorem 223 p. 206; §17.1 p. 95; §17.2 p. 96 Lemma 91;
 §17.4 p. 97 Theorem 92; §18 Lemma 124 pp. 99-109; §142.12
 `P_ne_NP_Lean_of_PeqNP_False`. -/
 theorem P_ne_NP_paper_faithful_genuinely_unconditional
-    (hBridge : SoSNPBridge) :
+    (hBridge : SoSNPBridge)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP := by
   intro hEq
   -- Step 1 (paper §10.2): classical bridge.
   have hPeq : PaperFaithfulSeparation.PeqNP_Paper :=
-    P_eq_NP_implies_PeqNP_Paper_composed hEq
+    hExtract hEq
   -- Step 2 (paper §40.2 p. 200): extract decider parameters.
   let M : TuringMachine.DTM := hPeq.decider
   let htb : M.timeBound ≤ 4 := hPeq.timeBound_le
@@ -45377,9 +45299,10 @@ Both (a)∧(b) together — the genuine task goal — is obstructed by
 the paper-faithful asymmetry between §17.1 (constant-degree SoS)
 and §18 Lemma 124 (identity-minor on PRODUCT). See §233 docstring
 for the structural explanation. -/
-theorem P_ne_NP_paper_faithful_genuinely_unconditional_final (hfront : CookLevinFrontierHyp) :
+theorem P_ne_NP_paper_faithful_genuinely_unconditional_final (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  Step218.P_ne_NP_paper_faithful hfront
+  Step218.P_ne_NP_paper_faithful hfront hExtract
 
 /-- **§233.8 — `P_ne_NP_paper_faithful_genuinely_unconditional_final_kernel_only`**
 (paper §49.1 p. 230; paper §40 Theorem 207 p. 199).
@@ -45392,9 +45315,10 @@ residual hypothesis is the product-form P-side rank bound at the
 extended Cook-Levin partition (paper §40.2 Thm 216), the structural
 parallel to the obstructed SoS NP-side bridge. -/
 theorem P_ne_NP_paper_faithful_genuinely_unconditional_final_kernel_only
-    (h225 : Step227.P225Hypothesis_at_extended_partition) :
+    (h225 : Step227.P225Hypothesis_at_extended_partition)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
-  Step227.P_ne_NP_paper_faithful_fully_unconditional h225
+  Step227.P_ne_NP_paper_faithful_fully_unconditional h225 hExtract
 
 /-- **§233.9 — `np_side_sos_port_audit`** (audit anchor; paper §49.1
 p. 230).
@@ -45644,12 +45568,13 @@ blocker.** Composes §234.1 with §206.2
 
 Paper citations: §10.2 pp. 54-55; §206.2; §234.1. -/
 theorem SoSNPBridge_derivable_from_P_eq_NP_parametric
-    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False) :
+    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P = NP → SoSNPBridge :=
   fun hEq =>
     SoSNPBridge_derivable_from_PeqNP_Paper_parametric
       hPeqNP_False
-      (P_eq_NP_implies_PeqNP_Paper_composed hEq)
+      (hExtract hEq)
 
 /-- **§234.3 — `P_eq_NP_implies_False_via_SoS_contradiction_parametric`**
 (paper §40 Theorem 207 p. 199 six-step main contradiction chain
@@ -45678,11 +45603,12 @@ it is not (§233.4).
 Paper citations: §40 Theorem 207 p. 199; §40.3 Theorem 217 p. 204;
 §233.4 `SoSNPBridge_is_unsatisfiable`; §49.1 p. 230. -/
 theorem P_eq_NP_implies_False_via_SoS_contradiction_parametric
-    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False) :
+    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P = NP → False :=
   fun hEq =>
     absurd
-      (SoSNPBridge_derivable_from_P_eq_NP_parametric hPeqNP_False hEq)
+      (SoSNPBridge_derivable_from_P_eq_NP_parametric hPeqNP_False hExtract hEq)
       SoSNPBridge_is_unsatisfiable
 
 /-- **§234.4a — `P_ne_NP_truly_final_parametric`** (paper §49.1
@@ -45698,11 +45624,12 @@ witness.
 
 Paper citations: §142.12; §206.2; §234.3; §49.1 p. 230. -/
 theorem P_ne_NP_truly_final_parametric
-    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False) :
+    (hPeqNP_False : PaperFaithfulSeparation.PeqNP_Paper → False)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P ≠ NP :=
   P_ne_NP_Lean_of_PeqNP_False
     hPeqNP_False
-    P_eq_NP_implies_PeqNP_Paper_composed
+    hExtract
 
 /-! ### Zero-argument `P ≠ NP` delivery
 
@@ -45801,8 +45728,9 @@ structural asymmetry (paper §17.1 p. 95 Remark 37).
 
 Paper citations: §172.1 `PeqNP_Paper_False_unconditional`; §142.12;
 §206.2; §234.3; §49.1 p. 230. -/
-theorem P_ne_NP_truly_final (hfront : CookLevinFrontierHyp) : P ≠ NP :=
-  P_ne_NP_truly_final_parametric (PeqNP_Paper_False_unconditional hfront)
+theorem P_ne_NP_truly_final (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
+  P_ne_NP_truly_final_parametric (PeqNP_Paper_False_unconditional hfront) hExtract
 
 /-- **§234.4c — `P_ne_NP_truly_final_kernel_only`** (paper §49.1
 p. 230; paper §40 Theorem 207 p. 199; paper §227.3d).
@@ -45820,8 +45748,9 @@ Composes §234.4a with the derivation of `PeqNP_Paper → False` via
 Paper citations: §227.3c; §234.4a; §40.2 Theorem 216 p. 203;
 §49.1 p. 230. -/
 theorem P_ne_NP_truly_final_kernel_only
-    (h225 : Step227.P225Hypothesis_at_extended_partition) : P ≠ NP :=
-  Step227.P_ne_NP_paper_faithful_fully_unconditional h225
+    (h225 : Step227.P225Hypothesis_at_extended_partition)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
+  Step227.P_ne_NP_paper_faithful_fully_unconditional h225 hExtract
 
 /-- **§234.5 — `sos_np_bridge_final_audit`** (audit anchor; paper
 §49.1 p. 230 "axiom-free, no sorry").
@@ -46331,12 +46260,13 @@ theorem P_eq_NP_implies_False_via_cross_form_transfer
           (Nat.log 2 n) (Nat.log 2 n)
           (PaperFaithfulCompilation.CoupledSheetPoly.embed
             (PaperFaithfulCompilation.cookLevinUVSplit M n)
-            (PaperFaithfulCompilation.cookLevinQ M n hn2 htb hns))) :
+            (PaperFaithfulCompilation.cookLevinQ M n hn2 htb hns)))
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) :
     P = NP → False := by
   intro hEq
   -- Step 1 (paper §10.2 classical bridge): extract PeqNP_Paper bundle.
   have hPeq : PaperFaithfulSeparation.PeqNP_Paper :=
-    P_eq_NP_implies_PeqNP_Paper_composed hEq
+    hExtract hEq
   -- Step 2: extract decider parameters from the bundle.
   let M : TuringMachine.DTM := hPeq.decider
   let htb : M.timeBound ≤ 4 := hPeq.timeBound_le
@@ -46479,8 +46409,9 @@ form.
 Paper citations: §49.1 p. 230; §49 Conclusion p. 229; §40 Theorem
 207 p. 199; §40.7 Theorem 223 p. 206; §40.8 Lemma 224 p. 207;
 §17.1 p. 95 Remark 37; §235.2; §235.5; §234.4b; §234.4c. -/
-theorem P_ne_NP_finally_closed (hfront : CookLevinFrontierHyp) : P ≠ NP :=
-  Step234.P_ne_NP_truly_final hfront
+theorem P_ne_NP_finally_closed (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
+  Step234.P_ne_NP_truly_final hfront hExtract
 
 /-- **§235.7 — `cross_form_transfer_audit`** (audit anchor; paper
 §49.1 p. 230 "axiom-free, no sorry").
@@ -48834,11 +48765,12 @@ parameter.
 
 Compose §206.2 (as `hExtract`) with `hOutput` using §241.10. -/
 theorem P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       Step241.PartitionedCompilerOutput_with_thresholds) :
     P ≠ NP :=
   Step241.P_ne_NP_from_PartitionedCompilerOutputExists
-    P_eq_NP_implies_PeqNP_Paper_composed hOutput
+    hExtract hOutput
 
 /-- **§242.2 — `P_ne_NP_absolute_zero_hypothesis_gap_location`** (paper
 §49.1 p. 230 zero-hypothesis goal; **final honest audit**).
@@ -49049,9 +48981,10 @@ partitioned-bundle route: §242.1's partitioned shape is preserved,
 the §40.4 Theorem 218 compiler-output hypothesis is absorbed into the
 §176.1 closure via `False.elim`, and the composition chain matches
 the paper §40 Theorem 207 p. 199 six-step chain exactly. -/
-theorem P_ne_NP_absolute_zero_hypothesis (hfront : CookLevinFrontierHyp) : P ≠ NP :=
+theorem P_ne_NP_absolute_zero_hypothesis (hfront : CookLevinFrontierHyp)
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper) : P ≠ NP :=
   Step242.P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis
-    (hOutput_discharged_via_176_1 hfront)
+    hExtract (hOutput_discharged_via_176_1 hfront)
 
 /-- **§243.3 — `P_ne_NP_absolute_zero_hypothesis_is_hypothesis_free`**
 (paper §49.1 p. 230 "the top-level theorem `P ≠ NP` should be provable
@@ -49288,10 +49221,11 @@ Batcher-network + SoS-gadget arithmetisation (paper §40.4 proof lines
 This is substantial multi-file structural content outside §244's
 scope. -/
 theorem P_ne_NP_absolute_kernel_only
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PeqNP_Paper →
       Step241.PartitionedCompilerOutput_with_thresholds) :
     P ≠ NP :=
-  Step242.P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis hOutput
+  Step242.P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis hExtract hOutput
 
 /-- **§244.2 — `P_ne_NP_absolute_kernel_only_is_kernel_only`**
 (paper §49.1 p. 230 "axiom-free, no sorry"; audit anchor).
@@ -49808,9 +49742,10 @@ noncomputable def GConstructionPackage.to_thresholds
     P.hNP_lower P.S P.hEnv
 
 theorem P_ne_NP_from_G_plus_NP_and_structural
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper → GConstructionPackage) :
     P ≠ NP := by
-  apply Step242.P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis
+  apply Step242.P_ne_NP_from_PartitionedCompilerOutput_single_hypothesis hExtract
   intro hPeq
   exact (hOutput hPeq).to_thresholds
 
@@ -51763,11 +51698,12 @@ slim version of §242.1).
 
 **Single-hypothesis `P ≠ NP`** on the slim bundle. -/
 theorem P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       PartitionedCompilerOutput_with_thresholds_slim) :
     P ≠ NP :=
   P_ne_NP_from_PartitionedCompilerOutputExists_slim
-    P_eq_NP_implies_PeqNP_Paper_composed hOutput
+    hExtract hOutput
 
 /-- **§252.6 — `GConstructionPackage_slim`** (dead-fields elimination
 of §245.8a).
@@ -52417,10 +52353,11 @@ on slim bundle).
 **Composed slim headline**: `P ≠ NP` given a `PeqNP_Paper →
 GConstructionPackage_slim`. -/
 theorem P_ne_NP_from_G_plus_NP_and_structural_slim
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       GConstructionPackage_slim) :
     P ≠ NP := by
-  apply P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis
+  apply P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis hExtract
   intro hPeq
   exact (hOutput hPeq).to_thresholds_slim
 
@@ -52432,10 +52369,11 @@ lower bound and the direct P-side rank upper bound on the relevant full
 output, then `P ≠ NP` follows without carrying the full
 `Theorem216SpanningSet` witness through the final bundle. -/
 theorem P_ne_NP_from_direct_rank_package_slim
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       DirectRankPackage_slim) :
     P ≠ NP := by
-  apply P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis
+  apply P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis hExtract
   intro hPeq
   exact (hOutput hPeq).to_thresholds_slim
 
@@ -52495,10 +52433,11 @@ noncomputable def GConstructionPackage_cookLevin_with_digitisation_slim
 `PeqNP_Paper → PartitionedCompilerOutput_with_thresholds_slim`,
 deliver `P ≠ NP` via §252.5. No CEW hypothesis needed. -/
 theorem P_ne_NP_from_slim_bundle
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       PartitionedCompilerOutput_with_thresholds_slim) :
     P ≠ NP :=
-  P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis hOutput
+  P_ne_NP_from_PartitionedCompilerOutput_slim_single_hypothesis hExtract hOutput
 
 /-- **§252.12 — `Step252_dead_fields_audit`** (paper §49.1 p. 230
 honest scope anchor).
@@ -52566,6 +52505,7 @@ Delivers `P ≠ NP` kernel-only. No CEW hypothesis required. The only
 remaining paper-faithful input is the Khatri-Rao G-construction
 (paper §40.2 Theorem 216 p. 203 substantive content). -/
 theorem P_ne_NP_from_cookLevin_slim_G_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hG : PaperFaithfulSeparation.PeqNP_Paper →
       Σ' (M : TuringMachine.DTM) (n : ℕ) (hn : n ≥ 2 ^ 804)
         (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n)
@@ -52576,7 +52516,7 @@ theorem P_ne_NP_from_cookLevin_slim_G_hypothesis
             (Step247.partitioned_output_cookLevin M n hn2 htb hns).full_output),
           S.C_3 ≤ 2 ^ 199) :
     P ≠ NP := by
-  apply P_ne_NP_from_G_plus_NP_and_structural_slim
+  apply P_ne_NP_from_G_plus_NP_and_structural_slim hExtract
   intro hPeq
   obtain ⟨M, n, hn, htb, hns, hn2, S, hC3⟩ := hG hPeq
   exact GConstructionPackage_cookLevin_with_digitisation_slim
@@ -54355,6 +54295,7 @@ hypothesis surface, aligning the statement with what the contradiction
 chain actually consumes after §252's slimming and §252.0d's rank
 transport. -/
 theorem P_ne_NP_from_cookLevin_direct_rank_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       Σ' (M : TuringMachine.DTM) (n : ℕ) (hn : n ≥ 2 ^ 804)
         (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n)
@@ -54367,7 +54308,7 @@ theorem P_ne_NP_from_cookLevin_direct_rank_hypothesis
           (show MvPolynomial (Fin n) ℚ from
             PaperFaithfulCompilation.cookLevinQ M n hn2 htb hns) ≤ n ^ 200) :
     P ≠ NP := by
-  apply P_ne_NP_from_direct_rank_package_slim
+  apply P_ne_NP_from_direct_rank_package_slim hExtract
   intro hPeq
   obtain ⟨M, n, hn, htb, hns, hn2, hQ_upper⟩ := hOutput hPeq
   exact DirectRankPackage_cookLevin M n hn htb hns hn2
@@ -54711,13 +54652,14 @@ This route avoids the false axiom `spdp_profile_generators` entirely,
 replacing it with the honest paper-faithful `CookLevinProfileTemplateCollapseLemma`
 hypothesis on the concrete compiled family. -/
 theorem P_ne_NP_from_cookLevin_templateCollapse_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       Σ' (M : TuringMachine.DTM) (n : ℕ) (hn : n ≥ 2 ^ 804)
         (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n)
         (hn2 : n ≥ 2),
         WithinProfileBound.CookLevinProfileTemplateCollapseLemma M n hn2 htb hns) :
     P ≠ NP := by
-  apply P_ne_NP_from_cookLevin_direct_rank_hypothesis
+  apply P_ne_NP_from_cookLevin_direct_rank_hypothesis hExtract
   intro hPeq
   obtain ⟨M, n, hn, htb, hns, hn2, hcollapse⟩ := hOutput hPeq
   refine ⟨M, n, hn, htb, hns, hn2, ?_⟩
@@ -54741,6 +54683,7 @@ content which is formulated only for interface-anonymous (admissible) profiles.
 This is a genuine narrowing of the paper-faithful hypothesis, preserving the
 kernel-only status. -/
 theorem P_ne_NP_from_cookLevin_templateCollapse_admissibleOnly_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       Σ' (M : TuringMachine.DTM) (n : ℕ) (hn : n ≥ 2 ^ 804)
         (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n)
@@ -54748,7 +54691,7 @@ theorem P_ne_NP_from_cookLevin_templateCollapse_admissibleOnly_hypothesis
         WithinProfileBound.CookLevinProfileTemplateCollapseLemmaAdmissibleOnly
           M n hn2 htb hns) :
     P ≠ NP := by
-  apply P_ne_NP_from_cookLevin_templateCollapse_hypothesis
+  apply P_ne_NP_from_cookLevin_templateCollapse_hypothesis hExtract
   intro hPeq
   obtain ⟨M, n, hn, htb, hns, hn2, hadm⟩ := hOutput hPeq
   refine ⟨M, n, hn, htb, hns, hn2, ?_⟩
@@ -54768,6 +54711,7 @@ stars-and-bars counting for the symmetric tensor power dimension.
 This is the smallest paper-faithful hypothesis presently bridged to `P ≠ NP`
 by the kernel-only chain. -/
 theorem P_ne_NP_from_cookLevin_templateCollapse_boundedProfile_hypothesis
+    (hExtract : P = NP → PaperFaithfulSeparation.PeqNP_Paper)
     (hOutput : PaperFaithfulSeparation.PeqNP_Paper →
       Σ' (M : TuringMachine.DTM) (n : ℕ) (hn : n ≥ 2 ^ 804)
         (htb : M.timeBound ≤ 4) (hns : M.numStates ≤ n)
@@ -54775,7 +54719,7 @@ theorem P_ne_NP_from_cookLevin_templateCollapse_boundedProfile_hypothesis
         WithinProfileBound.CookLevinProfileTemplateCollapseLemmaBoundedProfile
           M n hn2 htb hns) :
     P ≠ NP := by
-  apply P_ne_NP_from_cookLevin_templateCollapse_hypothesis
+  apply P_ne_NP_from_cookLevin_templateCollapse_hypothesis hExtract
   intro hPeq
   obtain ⟨M, n, hn, htb, hns, hn2, hbp⟩ := hOutput hPeq
   refine ⟨M, n, hn, htb, hns, hn2, ?_⟩

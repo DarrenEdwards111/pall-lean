@@ -155,18 +155,23 @@ Equivalently: `mlBlockedSpdpSubspace B κ ℓ (g·p) ⊆ L-image of mlBlockedSpd
 
 We state the equivalent span-level consequence here, which is what's
 needed to derive the rank bound. For the full matrix-rank statement, use
-`LinearMap.finrank_range_le` after building a `LinearMap`. -/
-axiom gadget_factoring_linearmap_form
+`LinearMap.finrank_range_le` after building a `LinearMap`.
+
+This used to be an `axiom`. It is not one anymore: the same point that
+kills `PAC.GadgetSpdpSubspaceFactoring` (N = 2, g = X₀, p = X₁, κ = 1, ℓ = 0)
+makes the statement false (`Phase1Audit.not_gadget_factoring_linearmap_form`).
+It is a `Prop`. The rank bound below takes it as an explicit hypothesis. -/
+def GadgetFactoringLinearMapForm
     {N : ℕ} (g : BoundedGadget N)
-    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) :
-    ∃ (L : MvPolynomial (Fin N) ℚ →ₗ[ℚ] MvPolynomial (Fin N) ℚ),
-      mlBlockedSpdpSubspace B κ ℓ (g.poly * p) ≤
-        Submodule.map L (mlBlockedSpdpSubspace B (κ + g.degreeBound)
-          (ℓ + g.degreeBound) p) ∧
-      Module.finrank ℚ (LinearMap.range L) ≤
-        N ^ (g.supportSize + g.degreeBound) *
-          Module.finrank ℚ (mlBlockedSpdpSubspace B (κ + g.degreeBound)
-            (ℓ + g.degreeBound) p)
+    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) : Prop :=
+  ∃ (L : MvPolynomial (Fin N) ℚ →ₗ[ℚ] MvPolynomial (Fin N) ℚ),
+    mlBlockedSpdpSubspace B κ ℓ (g.poly * p) ≤
+      Submodule.map L (mlBlockedSpdpSubspace B (κ + g.degreeBound)
+        (ℓ + g.degreeBound) p) ∧
+    Module.finrank ℚ (LinearMap.range L) ≤
+      N ^ (g.supportSize + g.degreeBound) *
+        Module.finrank ℚ (mlBlockedSpdpSubspace B (κ + g.degreeBound)
+          (ℓ + g.degreeBound) p)
 
 /-- **Derived: the paper's rank bound**, via LinearMap range inequalities.
 
@@ -175,11 +180,14 @@ the bound at `N = 0`. In our use (Cook-Levin compilation at `n ≥ 2^804`),
 `N = n ≥ 2` so the hypothesis is trivially satisfied. -/
 theorem gadget_multiplication_rank_bound_matrix_form
     {N : ℕ} (hN : 1 ≤ N) (g : BoundedGadget N)
-    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) :
+    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ)
+    -- Not a theorem for every gadget. The hypothesis is false at the
+    -- counterexample in `Phase1Audit.not_gadget_factoring_linearmap_form`.
+    (hFac : GadgetFactoringLinearMapForm g B κ ℓ p) :
     mlBlockedSpdpRank B κ ℓ (g.poly * p) ≤
     N ^ (g.supportSize + g.degreeBound) *
       mlBlockedSpdpRank B (κ + g.degreeBound) (ℓ + g.degreeBound) p := by
-  obtain ⟨L, hSub, hRank⟩ := gadget_factoring_linearmap_form g B κ ℓ p
+  obtain ⟨L, hSub, hRank⟩ := hFac
   unfold mlBlockedSpdpRank
   have hFinMap :
       Module.finrank ℚ
@@ -356,13 +364,18 @@ From the commits above, axiom-free results include:
 - `range_mlSpdpLinearMap_eq_mlBlockedSpdpSubspace` (bridge)
 - `finrank_range_mlSpdpLinearMap` (bridge)
 - `mlBlockedSpdpSubspace_Finite` / `FiniteDimensional ℚ (...)` (this file)
-- `gadget_multiplication_rank_bound_matrix_form` (rank form from the
-  remaining narrower axiom)
+- `gadget_multiplication_rank_bound_matrix_form` (rank form; the factoring
+  step is an explicit hypothesis, not an axiom)
 
 ### What remains
 
-One axiom: `gadget_factoring_linearmap_form`, paper-literal Lemma 40(c)
-matrix-factoring statement. Full discharge requires the combinatorial
-counting argument above. -/
+No axiom remains for Lemma 40(c). `GadgetFactoringLinearMapForm` is a `Prop`,
+and it is false at N = 2, g = X₀, p = X₁, κ = 1, ℓ = 0. The rank bound
+`gadget_multiplication_rank_bound_matrix_form` takes that `Prop` as a
+hypothesis. Full discharge of the true special cases is still the
+combinatorial counting argument above; the false general statement is not
+assumed. -/
+
+#print axioms gadget_multiplication_rank_bound_matrix_form
 
 end MatrixSPDP

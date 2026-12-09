@@ -1,16 +1,14 @@
 import PallLean.PAC
 
 /-!
-# Phase-1 audit: `PAC.gadget_spdp_subspace_factoring` is refutable
+# Phase-1 audit: the two gadget-factoring statements are false
 
-`PallLean.lean` (the active entrypoint) transitively imports `PallLean.PAC`,
-which declares the custom axiom `PAC.gadget_spdp_subspace_factoring`
-(strict `|S| = κ` convention).  The repository already documents a
-counterexample in `Archive/GadgetSubspaceFactoringCounterexample.lean`, but
-only computes the relevant derivatives.  This file closes the loop: it derives
-`False` from the axiom itself.  Hence the Lean environment of the active
-entrypoint is inconsistent, and any theorem whose `#print axioms` lists this
-axiom carries no information.
+`PAC.gadget_spdp_subspace_factoring` and
+`MatrixSPDP.gadget_factoring_linearmap_form` used to be axioms. Each one
+proved `False`. They are no longer axioms: both are `Prop`s
+(`GadgetSpdpSubspaceFactoring`, `GadgetFactoringLinearMapForm`), and this
+file proves those `Prop`s are false at N = 2, g = X₀, p = X₁, κ = 1, ℓ = 0.
+The proofs use only the standard kernel axioms.
 
 Instance: N = 2, gadget X₀ (support 1, degree 1), p = X₁, κ = 1, ℓ = 0,
 two singleton blocks.
@@ -29,10 +27,11 @@ noncomputable def g0 : PAC.BoundedGadget 2 where
 
 def B2 : BlockPartition 2 := ⟨2, fun i => i⟩
 
-theorem gadget_spdp_subspace_factoring_false : False := by
+theorem not_gadget_spdp_subspace_factoring :
+    ¬ PAC.GadgetSpdpSubspaceFactoring g0 B2 1 0 (X 1 : MvPolynomial (Fin 2) ℚ) := by
   classical
-  obtain ⟨G, hcard, hsub⟩ :=
-    PAC.gadget_spdp_subspace_factoring g0 B2 1 0 (X 1 : MvPolynomial (Fin 2) ℚ)
+  intro hFac
+  obtain ⟨G, hcard, hsub⟩ := hFac
   -- shifted rank of X₁ at κ = 2 is zero (every length-2 derivative kills X₁)
   have hbot : mlBlockedSpdpSubspace B2 (1 + g0.degreeBound) (0 + g0.degreeBound)
       (X 1 : MvPolynomial (Fin 2) ℚ) = ⊥ := by
@@ -84,10 +83,11 @@ noncomputable def g0' : MatrixSPDP.BoundedGadget 2 where
   vars_card_le := by rw [vars_X]; simp
   totalDegree_le := by rw [totalDegree_X]
 
-theorem gadget_factoring_linearmap_form_false : False := by
+theorem not_gadget_factoring_linearmap_form :
+    ¬ MatrixSPDP.GadgetFactoringLinearMapForm g0' B2 1 0 (X 1 : MvPolynomial (Fin 2) ℚ) := by
   classical
-  obtain ⟨L, hsub, -⟩ :=
-    MatrixSPDP.gadget_factoring_linearmap_form g0' B2 1 0 (X 1 : MvPolynomial (Fin 2) ℚ)
+  intro hFac
+  obtain ⟨L, hsub, -⟩ := hFac
   have hbot : mlBlockedSpdpSubspace B2 (1 + g0'.degreeBound) (0 + g0'.degreeBound)
       (X 1 : MvPolynomial (Fin 2) ℚ) = ⊥ := by
     unfold mlBlockedSpdpSubspace
@@ -124,5 +124,5 @@ theorem gadget_factoring_linearmap_form_false : False := by
 
 end Phase1Audit
 
-#print axioms Phase1Audit.gadget_spdp_subspace_factoring_false
-#print axioms Phase1Audit.gadget_factoring_linearmap_form_false
+#print axioms Phase1Audit.not_gadget_spdp_subspace_factoring
+#print axioms Phase1Audit.not_gadget_factoring_linearmap_form

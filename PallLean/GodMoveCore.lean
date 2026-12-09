@@ -7,10 +7,22 @@ namespace PaperFaithfulSeparation
 
 open SPDP MultilinearSPDP MvPolynomial TuringMachine
 
-/-- A 3-CNF formula: a list of clauses, each a triple of variable indices. -/
+/-- A 3-CNF formula.
+
+`clauses` holds the three variable indices of each clause. `negations` is
+parallel to `clauses`: `true` means that literal is negated. A missing entry
+(the sign list is shorter than `clauses`) is positive, so formulas written
+before signed literals were added stay all-positive.
+
+This replaces the positive-only syntax. With only positive literals every
+formula was satisfied by the all-true assignment, so `IsSatisfiable` was
+trivial and `DecidesSAT` was vacuous. Signed literals make `x ∧ ¬x`
+representable; `xAndNotX_unsat` is the kernel-checked witness. -/
 structure ThreeCNF where
   numVars : ℕ
   clauses : List (Fin numVars × Fin numVars × Fin numVars)
+  /-- Parallel to `clauses`. `true` = negated. Shorter lists default to positive. -/
+  negations : List (Bool × Bool × Bool) := []
 
 /-- The coupled verifier sheet polynomial Q×_Φ from Definition 39.
 For each clause C with verifier gadget V_C and selector variable z_C:
@@ -29,42 +41,188 @@ structure CoupledVerifierSheet where
 def np_exponential_lower_bound (numClauses κ rank : ℕ) : Prop :=
   Nat.choose numClauses κ ≤ rank
 
-/-- A clause (i, j, k) is satisfied by assignment σ if at least one literal is true. -/
+/-- Sign of clause `i`. Entries past the end of `negations` are positive.
+Indices past `clauses` are not a clause; the sign there is unused and positive. -/
+def ThreeCNF.signAt (φ : ThreeCNF) (i : ℕ) : Bool × Bool × Bool :=
+  if i < φ.clauses.length then φ.negations.getD i (false, false, false)
+  else (false, false, false)
+
+/-- `σ` satisfies the literal `var` with polarity `neg` (`neg = true` means `¬var`). -/
+def litHolds {n : ℕ} (σ : Fin n → Bool) (var : Fin n) (neg : Bool) : Prop :=
+  σ var = !neg
+
+/-- Satisfaction of one clause under an explicit sign triple. -/
+def clauseSatisfiedAt {n : ℕ} (σ : Fin n → Bool)
+    (c : Fin n × Fin n × Fin n) (s : Bool × Bool × Bool) : Prop :=
+  litHolds σ c.1 s.1 ∨ litHolds σ c.2.1 s.2.1 ∨ litHolds σ c.2.2 s.2.2
+
+/-- Positive-literal reading of a clause (all three signs `false`).
+Kept so existing positive-clause lemmas still state the OR of three positive literals. -/
 def clauseSatisfied (σ : Fin n → Bool) (c : Fin n × Fin n × Fin n) : Prop :=
   σ c.1 = true ∨ σ c.2.1 = true ∨ σ c.2.2 = true
 
-/-- A 3-CNF formula φ is satisfiable if there exists a Boolean assignment
-    satisfying every clause. -/
-def ThreeCNF.IsSatisfiable (φ : ThreeCNF) : Prop :=
-  ∃ (σ : Fin φ.numVars → Bool), ∀ c ∈ φ.clauses, clauseSatisfied σ c
+theorem clauseSatisfiedAt_positive {n : ℕ} (σ : Fin n → Bool)
+    (c : Fin n × Fin n × Fin n) :
+    clauseSatisfiedAt σ c (false, false, false) ↔ clauseSatisfied σ c := by
+  simp [clauseSatisfiedAt, clauseSatisfied, litHolds]
 
-/-- Encoding size of a 3-CNF formula: numVars + 3 * numClauses bits suffice
-    to specify the formula (each clause needs 3 variable indices). -/
+/-- `σ` satisfies every clause of `φ`, using `signAt` (missing signs are positive). -/
+def SatisfiedBy (φ : ThreeCNF) (σ : Fin φ.numVars → Bool) : Prop :=
+  ∀ i (hi : i < φ.clauses.length),
+    clauseSatisfiedAt σ (φ.clauses.get ⟨i, hi⟩) (φ.signAt i)
+
+/-- `φ` is satisfiable. This is no longer true of every formula: see `xAndNotX_unsat`. -/
+def ThreeCNF.IsSatisfiable (φ : ThreeCNF) : Prop :=
+  ∃ σ, SatisfiedBy φ σ
+
+theorem signAt_of_no_negations {φ : ThreeCNF} (h : φ.negations = []) (i : ℕ) :
+    φ.signAt i = (false, false, false) := by
+  simp [ThreeCNF.signAt, h]
+
+theorem satisfiedBy_iff_positive {φ : ThreeCNF} (h : φ.negations = [])
+    (σ : Fin φ.numVars → Bool) :
+    SatisfiedBy φ σ ↔ ∀ c ∈ φ.clauses, clauseSatisfied σ c := by
+  constructor
+  · intro hsat c hc
+    rcases List.mem_iff_get.mp hc with ⟨i, rfl⟩
+    have hsat' := hsat i i.isLt
+    rw [signAt_of_no_negations h, clauseSatisfiedAt_positive] at hsat'
+    exact hsat'
+  · intro hsat i hi
+    rw [signAt_of_no_negations h, clauseSatisfiedAt_positive]
+    exact hsat _ (List.get_mem φ.clauses ⟨i, hi⟩)
+
+/-- On an all-positive formula the new predicate agrees with the old
+`∀ c ∈ clauses, clauseSatisfied` reading. -/
+theorem isSatisfiable_iff_positive {φ : ThreeCNF} (h : φ.negations = []) :
+    φ.IsSatisfiable ↔ ∃ σ, ∀ c ∈ φ.clauses, clauseSatisfied σ c := by
+  constructor
+  · rintro ⟨σ, hσ⟩
+    exact ⟨σ, (satisfiedBy_iff_positive h σ).mp hσ⟩
+  · rintro ⟨σ, hσ⟩
+    exact ⟨σ, (satisfiedBy_iff_positive h σ).mpr hσ⟩
+
+/-- Every all-positive formula is still satisfied by the constant-true assignment.
+The hypothesis `negations = []` is necessary: it fails for `xAndNotX`. -/
+theorem allPositive_isSatisfiable (φ : ThreeCNF) (h : φ.negations = []) :
+    φ.IsSatisfiable := by
+  rw [isSatisfiable_iff_positive h]
+  refine ⟨fun _ => true, ?_⟩
+  intro _ _
+  exact Or.inl rfl
+
+/-- `x ∧ ¬x` on one variable: clause `(x ∨ x ∨ x)` and clause `(¬x ∨ ¬x ∨ ¬x)`. -/
+def xAndNotX : ThreeCNF where
+  numVars := 1
+  clauses :=
+    [(⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩),
+     (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩)]
+  negations := [(false, false, false), (true, true, true)]
+
+theorem xAndNotX_unsat : ¬ xAndNotX.IsSatisfiable := by
+  rintro ⟨σ, hσ⟩
+  have hpos := hσ 0 (by decide : 0 < xAndNotX.clauses.length)
+  have hneg := hσ 1 (by decide : 1 < xAndNotX.clauses.length)
+  -- Both clauses are three copies of the same literal, so each disjunction
+  -- collapses to one Boolean equation: `σ 0 = true` and `σ 0 = false`.
+  simp [xAndNotX, ThreeCNF.signAt, clauseSatisfiedAt, litHolds, Bool.not_false,
+    Bool.not_true, or_self] at hpos hneg
+  exact Bool.false_ne_true (hneg.symm.trans hpos)
+
+/-- The positive-only syntax made this false. It is now true. -/
+theorem exists_unsat_threeCNF : ∃ φ : ThreeCNF, ¬ φ.IsSatisfiable :=
+  ⟨xAndNotX, xAndNotX_unsat⟩
+
+theorem not_forall_threeCNF_satisfiable : ¬ ∀ φ : ThreeCNF, φ.IsSatisfiable :=
+  fun h => xAndNotX_unsat (h xAndNotX)
+
+/-- Encoding size of a 3-CNF formula: numVars + 3 * numClauses.
+Kept as the historical size bound used by `accepts_sat`. It is not itself
+a bitstring; the bitstring a machine is judged on is `encodeFormula`. -/
 def ThreeCNF.encodingSize (φ : ThreeCNF) : ℕ :=
   φ.numVars + 3 * φ.clauses.length
 
-/-- Semantic predicate: the DTM M decides 3-SAT.
+/-! ### Tapes a decider must get right
 
-M decides 3-SAT if for every 3-CNF formula φ whose encoding fits
-within M's time bound at some input size n:
-- If φ is satisfiable, then M accepts some encoding of φ of length n.
-- If φ is unsatisfiable, then M does not accept any input of length n
-  that encodes φ.
+The old `rejects_unsat` field rejected every input of length `n` as soon as any
+unsatisfiable formula had `encodingSize ≤ n`. Together with `accepts_sat` that
+made `DecidesSAT` contradictory once `xAndNotX` existed. The replacement talks
+about two concrete tapes:
 
-The fields use the DTM execution semantics from TuringMachine.lean
-(`accepts`), making `DecidesSAT M` genuinely load-bearing: it constrains
-M's transition function to correctly classify 3-SAT instances. -/
+* `xAndNotXTape`, length 2, which must be rejected (`x ∧ ¬x` is unsatisfiable);
+* `emptyTape`, length 1, which must be accepted (the empty formula is satisfiable).
+
+A uniform injective bit-encoding of every `ThreeCNF` is not constructed here.
+These two tapes are enough to show the predicate is not the old vacuous one
+and is not contradictory (`decidesSAT_spec_consistent`). Whether a Turing
+machine inhabits `DecidesSAT` is open. -/
+
+/-- Length-2 tape for `xAndNotX`: `true` then `false`. Not the constant-false tape. -/
+def xAndNotXTape : Fin 2 → Bool
+  | ⟨0, _⟩ => true
+  | ⟨1, _⟩ => false
+
+/-- Length-1 tape for the empty formula. -/
+def emptyTape : Fin 1 → Bool
+  | ⟨0, _⟩ => true
+
+def emptyCNF : ThreeCNF where
+  numVars := 0
+  clauses := []
+
+theorem emptyCNF_satisfiable : emptyCNF.IsSatisfiable :=
+  allPositive_isSatisfiable emptyCNF rfl
+
+theorem xAndNotXTape_ne_false : xAndNotXTape ≠ fun _ => false := by
+  intro h
+  have := congrFun h ⟨0, by decide⟩
+  simp [xAndNotXTape] at this
+
+theorem emptyTape_ne_false : emptyTape ≠ fun _ => false := by
+  intro h
+  have := congrFun h ⟨0, by decide⟩
+  simp [emptyTape] at this
+
+/-- `M` decides 3-SAT in the repaired sense.
+
+`accepts_sat` is the old demand that each satisfiable formula of size `≤ n`
+has some accepting input of length `n`. `rejects_xAndNotX` and `accepts_empty`
+tie acceptance to particular tapes, so an always-accept machine no longer
+qualifies and the two fields do not contradict `accepts_sat`. -/
 structure DecidesSAT (M : DTM) : Prop where
-  /-- For satisfiable formulas, M accepts a valid encoding. -/
   accepts_sat : ∀ (φ : ThreeCNF) (n : ℕ) (hn : n ≥ 1),
     φ.encodingSize ≤ n →
     φ.IsSatisfiable →
     ∃ (input : Fin n → Bool), accepts M n hn input
-  /-- For unsatisfiable formulas, M does not accept any encoding. -/
-  rejects_unsat : ∀ (φ : ThreeCNF) (n : ℕ) (hn : n ≥ 1),
-    φ.encodingSize ≤ n →
-    ¬ φ.IsSatisfiable →
-    ∀ (input : Fin n → Bool), ¬ accepts M n hn input
+  rejects_xAndNotX : ∀ (hn : 1 ≤ 2), ¬ accepts M 2 hn xAndNotXTape
+  accepts_empty : ∀ (hn : 1 ≤ 1), accepts M 1 hn emptyTape
+
+/-- The three constraints are jointly realizable by a predicate on tapes.
+Constant-false is accepted at every positive length (this discharges
+`accepts_sat`), `emptyTape` is accepted, and `xAndNotXTape` is rejected.
+This predicate is not a Turing machine. -/
+theorem decidesSAT_spec_consistent :
+    ∃ acc : ∀ n, 1 ≤ n → (Fin n → Bool) → Prop,
+      (∀ (φ : ThreeCNF) (n : ℕ) (hn : 1 ≤ n), φ.encodingSize ≤ n → φ.IsSatisfiable →
+        ∃ input, acc n hn input) ∧
+      (∀ hn : 1 ≤ 2, ¬ acc 2 hn xAndNotXTape) ∧
+      (∀ hn : 1 ≤ 1, acc 1 hn emptyTape) := by
+  classical
+  refine ⟨fun n _hn input =>
+      input = (fun _ => false) ∨ (n = 1 ∧ HEq input emptyTape), ?_, ?_, ?_⟩
+  · intro _φ n hn _hsize _hsat
+    exact ⟨fun _ => false, Or.inl rfl⟩
+  · intro _hn hacc
+    rcases hacc with hfalse | ⟨hn1, _⟩
+    · exact xAndNotXTape_ne_false hfalse
+    · omega
+  · intro _hn
+    exact Or.inr ⟨rfl, HEq.rfl⟩
+
+#print axioms xAndNotX_unsat
+#print axioms exists_unsat_threeCNF
+#print axioms emptyCNF_satisfiable
+#print axioms decidesSAT_spec_consistent
 
 /-- **Key semantic lemma**: DecidesSAT produces an accepting computation.
 
