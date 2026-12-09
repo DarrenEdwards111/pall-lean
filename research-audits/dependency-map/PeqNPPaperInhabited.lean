@@ -4,13 +4,12 @@ import PallLean.PaperFaithfulSeparation
 /-!
 # Phase-1 audit: the hypothesis of `Step4Compiler.P_ne_NP_Lean` is refutable
 
-`Step4Compiler.P_ne_NP_Lean (hsep : PeqNP_Paper → False) (hExtract : P = NP → PeqNP_Paper)`
-is the only Lean theorem in the active import closure with conclusion `P ≠ NP`.
-Here we show `PeqNP_Paper` is *inhabited* (by a 3-state machine that accepts on
-its first step), because the legacy `ThreeCNF` has only positive literals and
-`DecidesSAT` never relates the accepted input to the formula.  Hence `hsep` is
-false and `P_ne_NP_Lean` is vacuous.  (Builds on the repo's own
-`research-audits/nframe-fixed-invariant/GodMoveSATSemanticsCheck.lean`.)
+The legacy audit showed `PeqNP_Paper` inhabited by a 3-state machine that
+accepts on its first step, because `ThreeCNF` had only positive literals and
+`DecidesSAT.rejects_unsat` never looked at the tape. Both are repaired:
+`xAndNotX` is unsatisfiable, and `alwaysAccept_not_decidesSAT` is the
+kernel-checked witness that this machine no longer decides 3-SAT. Whether
+`PeqNP_Paper` is inhabited by some other machine is open.
 -/
 
 namespace Phase1Audit
@@ -29,23 +28,28 @@ theorem alwaysAccept_accepts (n : ℕ) (hn : 1 ≤ n) (input : Fin n → Bool) :
   · simpa [timeSteps, alwaysAccept] using hn
   · rfl
 
-theorem alwaysAccept_decidesSAT : DecidesSAT alwaysAccept where
-  accepts_sat := fun _ n hn _ _ => ⟨fun _ => false, alwaysAccept_accepts n hn _⟩
-  rejects_unsat := fun _ _ _ _ hnot _ =>
-    (hnot ⟨fun _ => true, fun _ _ => Or.inl rfl⟩).elim
+/-- The always-accept machine does not decide signed 3-SAT: it accepts the
+canonical encoding of `x ∧ ¬x`, which is unsatisfiable. The old proof that
+`DecidesSAT alwaysAccept` held used positive-only clauses (every formula was
+satisfiable) and a `rejects_unsat` field that never fired. -/
+theorem alwaysAccept_not_decidesSAT : ¬ DecidesSAT alwaysAccept := by
+  intro h
+  -- Always-accept reaches the accept state on `xAndNotXTape`, which
+  -- `rejects_xAndNotX` forbids.
+  have hacc : accepts alwaysAccept 2 (by decide) xAndNotXTape :=
+    alwaysAccept_accepts 2 (by decide) xAndNotXTape
+  exact h.rejects_xAndNotX (by decide) hacc
 
-def trivialPeqNP : PeqNP_Paper where
-  decider := alwaysAccept
-  timeBound_le := by decide
-  numStates_bound := le_trans (by decide : 3 ≤ 2 ^ 2) (Nat.pow_le_pow_right (by decide) (by decide))
-  decides_3sat := alwaysAccept_decidesSAT
-
-/-- The `hsep` premise of `P_ne_NP_Lean` is false. -/
-theorem hsep_refuted : ¬ (PeqNP_Paper → False) := fun h => h trivialPeqNP
-
-/-- And `hExtract` is trivially true for the same reason (it carries no content). -/
-def hExtract_trivial {α : Prop} : α → PeqNP_Paper := fun _ => trivialPeqNP
+/-- `PeqNP_Paper` is no longer inhabited by the always-accept machine, because
+that machine does not decide signed 3-SAT. Whether any machine with
+`timeBound ≤ 4` does is open; this file does not prove `PeqNP_Paper` or its
+negation. -/
+theorem alwaysAccept_not_decider_of_PeqNP :
+    ¬ DecidesSAT alwaysAccept :=
+  alwaysAccept_not_decidesSAT
 
 end Phase1Audit
 
-#print axioms Phase1Audit.hsep_refuted
+#print axioms Phase1Audit.alwaysAccept_not_decidesSAT
+#print axioms PaperFaithfulSeparation.xAndNotX_unsat
+#print axioms PaperFaithfulSeparation.exists_unsat_threeCNF

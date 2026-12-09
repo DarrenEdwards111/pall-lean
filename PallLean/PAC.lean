@@ -205,16 +205,22 @@ the columns of L × image of `M^B_{κ+d,ℓ+d}(p)` give a generating set of
 the right size, and its finrank becomes `L.card · rank(p)_shifted`.
 
 The `gadget_multiplication_rank_bound` is then **derived** from this
-axiom + `finrank_span_finset_le_card`. -/
-axiom gadget_spdp_subspace_factoring
+statement + `finrank_span_finset_le_card`.
+
+This used to be an `axiom`. It is not one anymore: the statement is false
+(`Phase1Audit.not_gadget_spdp_subspace_factoring`, N = 2, g = X₀, p = X₁,
+κ = 1, ℓ = 0). It is a `Prop` so a caller can assume it at a specific
+`(g, p)` where it is actually true (the zero, constant, and degree-zero
+discharges below). Assuming it for every gadget proves `False`. -/
+def GadgetSpdpSubspaceFactoring
     {N : ℕ} (g : BoundedGadget N)
-    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) :
-    ∃ (G : Finset (MvPolynomial (Fin N) ℚ)),
-      G.card ≤ N ^ (g.supportSize + g.degreeBound) *
-               mlBlockedSpdpRank B (κ + g.degreeBound)
-                 (ℓ + g.degreeBound) p ∧
-      mlBlockedSpdpSubspace B κ ℓ (g.poly * p) ≤
-        Submodule.span ℚ (↑G : Set (MvPolynomial (Fin N) ℚ))
+    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) : Prop :=
+  ∃ (G : Finset (MvPolynomial (Fin N) ℚ)),
+    G.card ≤ N ^ (g.supportSize + g.degreeBound) *
+             mlBlockedSpdpRank B (κ + g.degreeBound)
+               (ℓ + g.degreeBound) p ∧
+    mlBlockedSpdpSubspace B κ ℓ (g.poly * p) ≤
+      Submodule.span ℚ (↑G : Set (MvPolynomial (Fin N) ℚ))
 
 /-! ### Paper-faithful (inclusive-κ) version
 
@@ -596,33 +602,26 @@ Using the finite-cardinality span factoring axiom above, the paper's
   `finrank(SPDP(g·p)) ≤ finrank(span(G)) ≤ |G| ≤ N^C · finrank(SPDP(p)_shifted)`. -/
 theorem gadget_multiplication_rank_bound
     {N : ℕ} (g : BoundedGadget N)
-    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ) :
+    (B : BlockPartition N) (κ ℓ : ℕ) (p : MvPolynomial (Fin N) ℚ)
+    -- Explicit hypothesis. The unrestricted statement is false, so this
+    -- bound is not a theorem for every gadget. See `GadgetSpdpSubspaceFactoring`.
+    (hFac : GadgetSpdpSubspaceFactoring g B κ ℓ p) :
     mlBlockedSpdpRank B κ ℓ (g.poly * p) ≤
     N ^ (g.supportSize + g.degreeBound) *
       mlBlockedSpdpRank B (κ + g.degreeBound) (ℓ + g.degreeBound) p := by
-  obtain ⟨G, hG_card, hG_contain⟩ :=
-    gadget_spdp_subspace_factoring g B κ ℓ p
+  obtain ⟨G, hG_card, hG_contain⟩ := hFac
   have step1 := gadget_mult_rank_step1 B κ ℓ p g.poly G hG_contain
   have step2 : Module.finrank ℚ
       (Submodule.span ℚ (↑G : Set (MvPolynomial (Fin N) ℚ))) ≤ G.card :=
     finrank_span_finset_le_card G
   exact le_trans (le_trans step1 step2) hG_card
 
-/-- **PAC operation from gadget multiplication (Lemma 40(c)).**
-Multiplication by a bounded gadget, with the rank bound from
-`gadget_multiplication_rank_bound`. -/
-noncomputable def gadgetMultOp {N : ℕ} (g : BoundedGadget N) : Op N where
-  toFun :=
-    { toFun := fun p => g.poly * p,
-      map_add' := fun p q => by ring,
-      map_smul' := fun c p => by
-        show g.poly * (c • p) = c • (g.poly * p)
-        exact mul_smul_comm c g.poly p }
-  κ_shift := g.degreeBound
-  ℓ_shift := g.degreeBound
-  rank_factor := g.supportSize + g.degreeBound
-  rank_monotone B κ' ℓ' p :=
-    gadget_multiplication_rank_bound g B κ' ℓ' p
+/- **Removed.** `gadgetMultOp` packaged Lemma 40(c) for every bounded gadget.
+Its `rank_monotone` field was `gadget_spdp_subspace_factoring`, which is false
+(N = 2, g = X₀, p = X₁, κ = 1, ℓ = 0). A total `Op` would need that false
+statement, so the definition is deleted rather than hidden behind an
+unsatisfiable hypothesis. Constant multiplication remains as `constMultOp`,
+which is proved. -/
 
 /-! ## Axiom-free constant-multiplication PAC operation
 

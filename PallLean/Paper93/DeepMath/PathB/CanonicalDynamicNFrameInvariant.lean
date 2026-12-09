@@ -36,6 +36,8 @@ theorem trivialSatisfiableThreeCNF_encodingSize :
 /-- The trivial formula is satisfiable. -/
 theorem trivialSatisfiableThreeCNF_satisfiable :
     trivialSatisfiableThreeCNF.IsSatisfiable := by
+  -- No clauses and no negations, so the positive reading still applies.
+  rw [isSatisfiable_iff_positive (by rfl)]
   refine ⟨fun _ => true, ?_⟩
   intro c hc
   cases hc

@@ -411,6 +411,9 @@ which the separate NP lower bound applies.
 
 private theorem disjoint_3cnf_family_formula_satisfiable (m : ℕ) :
     (disjoint_3cnf_family.formulas m).IsSatisfiable := by
+  -- The family is all-positive (`negations` defaults to `[]`), so the
+  -- constant-true assignment still satisfies every clause.
+  rw [isSatisfiable_iff_positive (by rfl)]
   refine ⟨fun _ => true, ?_⟩
   intro c hc
   exact Or.inl rfl

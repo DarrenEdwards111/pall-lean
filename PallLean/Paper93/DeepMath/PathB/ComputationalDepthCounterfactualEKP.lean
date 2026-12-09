@@ -490,56 +490,15 @@ theorem counterfactualEKPBoundaryVisibleAt_of_cookLevinLocalEditWitness
 
 /-! ## Restricted-family stress test for the current positive-only `ThreeCNF` -/
 
-/-- In the current core syntax, every `ThreeCNF` is satisfiable: clauses are
-positive triples, so the all-true assignment satisfies every clause.
+/-- The positive-only claim is false. `x ∧ ¬x` is a `ThreeCNF` and it is
+unsatisfiable, so the syntax no longer blocks a negative intervention.
+Inhabiting `CounterfactualEKPDirectionCoverage` still needs an encoding that
+emits that formula; this file does not construct one. -/
+theorem threeCNF_not_all_satisfiable : ¬ ∀ φ : ThreeCNF, φ.IsSatisfiable :=
+  not_forall_threeCNF_satisfiable
 
-This matters for the counterfactual-local-edit test: an actual negative
-intervention pair cannot be instantiated until the SAT surface uses a signed
-literal/unsatisfiable formula semantics. -/
-theorem threeCNF_positiveOnly_satisfiable (φ : ThreeCNF) :
-    φ.IsSatisfiable := by
-  refine ⟨fun _ => true, ?_⟩
-  intro c _hc
-  simp [clauseSatisfied]
-
-/-- Therefore the current positive-only `ThreeCNF` model admits no
-counterfactual EKP coverage object: the negative side would require an
-unsatisfiable formula, but no such formula exists in this syntax. -/
-theorem no_counterfactualEKPDirectionCoverage_positiveOnlyThreeCNF
-    {enc : ThreeCNFEncoding} {M : TuringMachine.DTM} {n : Nat} :
-    Not (Nonempty (CounterfactualEKPDirectionCoverage enc M n)) := by
-  intro hC
-  rcases hC with ⟨C⟩
-  let d := C.first
-  exact C.negative_unsatisfiable d
-    (threeCNF_positiveOnly_satisfiable (C.negativeFormula d))
-
-/-- The same stress test applies to the restricted local-edit witness surface:
-the input-local edit certificate is meaningful, but the current formula
-semantics cannot supply a genuine negative SAT/UNSAT pair. -/
-theorem no_cookLevinLocalEditPairWitness_positiveOnlyThreeCNF
-    {enc : ThreeCNFEncoding} {M : TuringMachine.DTM} {n : Nat} :
-    Not (Nonempty (CookLevinLocalEditPairWitness enc M n)) := by
-  intro hW
-  rcases hW with ⟨W⟩
-  let d : Fin W.directionCount := ⟨0, W.directionCount_pos⟩
-  exact W.negative_unsatisfiable d
-    (threeCNF_positiveOnly_satisfiable (W.negativeFormula d))
-
-/-- If an encoded SAT decider exists, fixed-scale counterfactual boundary
-visibility is impossible in the current positive-only `ThreeCNF` model.
-
-This does not refute the counterfactual idea; it records the concrete next
-semantic prerequisite: replace the positive-only CNF surface with a signed
-literal model that actually has unsatisfiable formulas. -/
-theorem not_counterfactualEKPBoundaryVisibleAt_positiveOnlyThreeCNF_of_decider
-    {enc : ThreeCNFEncoding} {n : Nat}
-    (hM : exists M : TuringMachine.DTM, DTMDecidesSATWithEncoding enc M) :
-    Not (CounterfactualEKPBoundaryVisibleAt enc n) := by
-  intro Hvisible
-  rcases hM with ⟨M, hdec⟩
-  exact no_counterfactualEKPDirectionCoverage_positiveOnlyThreeCNF
-    (Hvisible M hdec)
+theorem positiveOnly_obstruction_removed : ∃ φ : ThreeCNF, ¬ φ.IsSatisfiable :=
+  exists_unsat_threeCNF
 
 /-! ## Removable-sheet guard -/
 
@@ -583,10 +542,8 @@ theorem not_counterfactualBridge_of_removableSheet
 #print axioms theorem207ClassicalSemanticForce_of_counterfactualEKP
 #print axioms nonLocalEKPToTheorem207Essentiality_of_counterfactual
 #print axioms paperScaleTheorem207ClassicalSemanticForce_of_counterfactualEKP
-#print axioms threeCNF_positiveOnly_satisfiable
-#print axioms no_counterfactualEKPDirectionCoverage_positiveOnlyThreeCNF
-#print axioms no_cookLevinLocalEditPairWitness_positiveOnlyThreeCNF
-#print axioms not_counterfactualEKPBoundaryVisibleAt_positiveOnlyThreeCNF_of_decider
+#print axioms threeCNF_not_all_satisfiable
+#print axioms positiveOnly_obstruction_removed
 #print axioms not_counterfactualBinding_of_removableSheet
 #print axioms not_counterfactualBridge_of_removableSheet
 
