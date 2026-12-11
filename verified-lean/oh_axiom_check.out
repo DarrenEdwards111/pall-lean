@@ -1,0 +1,8 @@
+'OH.incompressibility_bulk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.incompressibility_bulk_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.horizon_no_decider' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.horizon_error_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.decider_breaks_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.low_error_breaks_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.circuit_horizon_no_decider' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.circuit_horizon_error_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

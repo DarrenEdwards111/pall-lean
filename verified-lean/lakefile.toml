@@ -1,0 +1,16 @@
+name = "LSTScratch"
+defaultTargets = ["LSTScratch"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+# Master commit the proofs were kernel-checked against (lean-toolchain v4.37.0-rc2).
+# Unpinned `master` has moved off this toolchain; do not drop the pin.
+rev = "12684b83f9b4fb128b3f0fbe9553b3f6144cb253"
+
+[[lean_lib]]
+name = "LSTScratch"
+# Opt out of Lake's "designed for use with the module system" warning for our non-module
+# scratch files (Lake v4.37 re-logs it once per import path, so the .trace logs doubled per
+# module and overflowed the stack).
+allowNonModules = true
