@@ -34,3 +34,5 @@ import LSTScratch.ParityAC0
 import LSTScratch.CircDef
 import LSTScratch.ObserverHorizon
 import LSTScratch.ObserverHorizonCirc
+import LSTScratch.ObserverHandshake
+import LSTScratch.AxiomCheckHandshake
