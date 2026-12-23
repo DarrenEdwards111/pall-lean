@@ -1,0 +1,24 @@
+import LSTScratch.SPDPHandshakeRank
+
+#print axioms LSTScratch.SPDPHandshakeRank.annihilator_evalML
+#print axioms LSTScratch.SPDPHandshakeRank.annihilator_evalML_ne_zero
+#print axioms LSTScratch.SPDPHandshakeRank.handshake_top_coeff
+#print axioms LSTScratch.SPDPHandshakeRank.spdpRankExact_ge_choose
+#print axioms LSTScratch.SPDPHandshakeRank.spdpRankExact_ge_sharp
+#print axioms LSTScratch.SPDPHandshakeRank.spdpRankCumul_ge_sum_choose
+#print axioms LSTScratch.SPDPHandshakeRank.spdpRankCumul_ge_min
+#print axioms LSTScratch.SPDPHandshakeRank.handshake_spdp_lower_bound
+#print axioms LSTScratch.SPDPHandshakeRank.evalML_acceptML
+#print axioms LSTScratch.SPDPHandshakeRank.evalML_acceptML_eq_norCirc
+#print axioms LSTScratch.SPDPHandshakeRank.annihilator_acceptML
+#print axioms LSTScratch.SPDPHandshakeRank.norCirc_spdp_rank_bound
+#print axioms LSTScratch.SPDPHandshakeRank.handshake_rank_does_not_separate
+#print axioms LSTScratch.SPDPHandshakeRank.lemma18_rank_gt_eight
+#print axioms LSTScratch.SPDPHandshakeRank.lemma18_counterexample
+#print axioms LSTScratch.SPDPHandshakeRank.lemma122_rank_increase
+#print axioms LSTScratch.SPDPHandshakeRank.lemma122_counterexample
+#print axioms LSTScratch.SPDPHandshakeRank.all8_unsatisfiable
+#print axioms LSTScratch.SPDPHandshakeRank.all8_every_assignment_violates
+#print axioms LSTScratch.SPDPHandshakeRank.all8_Qcross_zero
+#print axioms LSTScratch.SPDPHandshakeRank.all8_zero_test_holds
+#print axioms LSTScratch.SPDPHandshakeRank.section338_zero_test_counterexample
