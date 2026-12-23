@@ -1,0 +1,20 @@
+import LSTScratch.ObserverHandshake
+
+#print axioms LSTScratch.ObserverHandshake.annihilator_add
+#print axioms LSTScratch.ObserverHandshake.annihilator_sub
+#print axioms LSTScratch.ObserverHandshake.annihilator_const_mul
+#print axioms LSTScratch.ObserverHandshake.annihilator_const
+#print axioms LSTScratch.ObserverHandshake.annihilator_add_const
+#print axioms LSTScratch.ObserverHandshake.annihilator_missing_coord
+#print axioms LSTScratch.ObserverHandshake.annihilator_univariate_sum
+#print axioms LSTScratch.ObserverHandshake.annihilator_localScore
+#print axioms LSTScratch.ObserverHandshake.annihilator_acceptInd
+#print axioms LSTScratch.ObserverHandshake.handshake_ring
+#print axioms LSTScratch.ObserverHandshake.handshake_pointwise
+#print axioms LSTScratch.ObserverHandshake.exact_acceptance_agreement
+#print axioms LSTScratch.ObserverHandshake.one_sided_compatibility
+#print axioms LSTScratch.ObserverHandshake.annihilator_localScore_ne_acceptInd
+#print axioms LSTScratch.ObserverHandshake.norCirc_eval
+#print axioms LSTScratch.ObserverHandshake.norCirc_linear_size
+#print axioms LSTScratch.ObserverHandshake.acceptInd_eq_norCirc
+#print axioms LSTScratch.ObserverHandshake.threshold_rank_obstruction

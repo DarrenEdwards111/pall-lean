@@ -21,7 +21,7 @@ The original Definition 12 SPDP-rank / Landauer-erasure route for Gap G is dead.
 
 The Observer–Horizon–Compression / meta-complexity direction is the sole active direction for Gap G. It is the only active N-Frame route for Gap G.
 
-That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratch/ObserverHorizonCirc.lean`, using the circuit model in `LSTScratch/CircDef.lean`.
+That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratch/ObserverHorizonCirc.lean`, using the circuit model in `LSTScratch/CircDef.lean`. A separate kernel-checked obstruction, `LSTScratch/ObserverHandshake.lean`, records that a finite-difference annihilator reading of `W_T = 1` already occurs for a linear-size Boolean circuit.
 
 - **Parts 1–3 are kernel-checked** on the standard axioms `[propext, Classical.choice, Quot.sound]`. The checker is `LSTScratch/AxiomCheckOH.lean`; the recorded output is `oh_axiom_check.out`. These files contain no `sorry`, no `admit`, no `native_decide`, and no custom axiom.
   - Part 1 (incompressibility of the bulk): `OH.incompressibility_bulk`, `OH.incompressibility_bulk_bits`.
@@ -30,6 +30,8 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
   - Circuit observers (truth tables of circuits with at most `s` gates): `OH.circuit_horizon_no_decider`, `OH.circuit_horizon_error_lower_bound`.
 - **Part 4 is open.** It is the link from this kernel to meta-complexity: time-bounded Kolmogorov complexity `K^t`, MCSP, and the Liu–Pass connection. Part 4 is not a theorem in these files.
 
+`LSTScratch/ObserverHandshake.lean` formalises the finite-difference annihilator `W_T`, the mutual-annihilation handshake, and a threshold-rank obstruction. The checker is `LSTScratch/AxiomCheckHandshake.lean`; the recorded output is `handshake_axiom_check.out`. Kernel-checked facts include linearity and additive-shift invariance of `W_T`, vanishing on functions that miss a coordinate of `T` or that are constants plus univariate sums when `|T| ≥ 2`, `W_T(localScore) = 0` for `k ≥ 2`, and `W_T(acceptInd T) = 1`. The ring-level and pointwise handshakes show that complementary vanishing forces the two observers to agree. For `k ≥ 2`, `localScore k` and `acceptInd univ` agree on the accepting inputs and satisfy one-sided compatibility, but their annihilator readings are `0` and `1`. The acceptance indicator is the `{0,1}`-truth table of `norCirc k`, a Boolean circuit with exactly `k` gates. **This obstruction does not prove `P ≠ NP`:** `W_T = 1` already occurs for linear-size P/poly circuits, so that reading cannot by itself separate P from NP.
+
 **None of these proofs claim `P ≠ NP`.** The same limit applies to the circuit-complexity foundations (`LinearNoGo.lean`, `Shannon.lean`, `AC0Deg.lean`, `ParityAC0.lean`; axiom record `circuit_axiom_check.out`) and to the formalisation of Limaye–Srinivasan–Tavenas Theorem 1 (`LSTScratch/Theorem1.lean` and its supporting modules). Those are counting arguments, an `AC⁰` parity lower bound, and a constant-depth algebraic-circuit lower bound for the iterated matrix multiplication polynomial. They do not separate P from NP.
 
 ## Contents
@@ -37,10 +39,11 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Piece | Files |
 | --- | --- |
 | Observer–Horizon–Compression duality | `LSTScratch/CircDef.lean`, `LSTScratch/ObserverHorizon.lean`, `LSTScratch/ObserverHorizonCirc.lean`, `LSTScratch/AxiomCheckOH.lean`, `oh_axiom_check.out` |
+| Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, and the Observer–Horizon modules, so `lake build` elaborates all of them. `AxiomCheckOH.lean` is the `#print axioms` script; it is not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, and `AxiomCheckHandshake.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean` is the `#print axioms` script for the horizon theorems; it is not imported by the library root.
 
 ## Build
 
@@ -51,16 +54,18 @@ lake update
 lake exe cache get
 lake build
 lake env lean LSTScratch/AxiomCheckOH.lean
+lake env lean LSTScratch/AxiomCheckHandshake.lean
 ```
 
 `lake exe cache get` downloads Mathlib oleans for the pinned commit. Without that cache, `lake build` compiles Mathlib from source.
 
-The eight `#print axioms` lines from `AxiomCheckOH.lean` must each be exactly `[propext, Classical.choice, Quot.sound]`. `oh_axiom_check.out` is that output from the import check below.
+The eight `#print axioms` lines from `AxiomCheckOH.lean` must each be exactly `[propext, Classical.choice, Quot.sound]`. `oh_axiom_check.out` is that output from the import check below. Each `#print axioms` line from `AxiomCheckHandshake.lean` must likewise use only that standard set. `handshake_axiom_check.out` is the recorded handshake output.
 
 ## Checked on import
 
 With the Mathlib olean cache for `12684b83f9b4fb128b3f0fbe9553b3f6144cb253`:
 
-- `lake build` completed successfully (18477 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `Theorem1`, and the circuit-complexity modules.
+- `lake build` completed successfully (18481 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `ObserverHandshake`, `AxiomCheckHandshake`, `Theorem1`, and the circuit-complexity modules.
 - `lake env lean LSTScratch/AxiomCheckOH.lean` printed eight results, each `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
+- `lake env lean LSTScratch/AxiomCheckHandshake.lean` printed eighteen results. Seventeen use `[propext, Classical.choice, Quot.sound]`; `handshake_ring` uses only `[propext]`. No `sorryAx`.
 - The log has linter warnings only: unused binders `h1`/`h2` in `CircDef.lean`, unused section variables, and deprecated `dif_pos` / `if_pos` (Lean now prefers `dite_eq_left` / `ite_eq_left`). No error and no `sorry` warning.
