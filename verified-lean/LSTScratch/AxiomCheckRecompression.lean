@@ -1,0 +1,22 @@
+import LSTScratch.FullFormRecompression
+
+#print axioms LSTScratch.FullFormRecompression.H_eval_zero
+#print axioms LSTScratch.FullFormRecompression.H_eval_one
+#print axioms LSTScratch.FullFormRecompression.H_symm
+#print axioms LSTScratch.FullFormRecompression.H_derivative_eval_zero
+#print axioms LSTScratch.FullFormRecompression.H_derivative_eval_one
+#print axioms LSTScratch.FullFormRecompression.L_add
+#print axioms LSTScratch.FullFormRecompression.L_smul
+#print axioms LSTScratch.FullFormRecompression.L_idem
+#print axioms LSTScratch.FullFormRecompression.L_comm
+#print axioms LSTScratch.FullFormRecompression.R_add
+#print axioms LSTScratch.FullFormRecompression.R_smul
+#print axioms LSTScratch.FullFormRecompression.R_idem
+#print axioms LSTScratch.FullFormRecompression.R_eval_bool
+#print axioms LSTScratch.FullFormRecompression.theorem1_derivative_projection
+#print axioms LSTScratch.FullFormRecompression.rank0_boolean_agreement
+#print axioms LSTScratch.FullFormRecompression.rank0_spdp_matrix_zero
+#print axioms LSTScratch.FullFormRecompression.rank0_spdp_rank_zero
+#print axioms LSTScratch.FullFormRecompression.template_boolean_agreement
+#print axioms LSTScratch.FullFormRecompression.template_spdp_matrix_eq
+#print axioms LSTScratch.FullFormRecompression.theorem2_diagonal_rank_lower_bound
