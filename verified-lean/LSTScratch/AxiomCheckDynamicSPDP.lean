@@ -1,0 +1,33 @@
+import LSTScratch.DynamicSPDPBoundary
+
+#print axioms LSTScratch.DynamicSPDPBoundary.card_boundaryTranscript
+#print axioms LSTScratch.DynamicSPDPBoundary.boundary_injective_card_le
+#print axioms LSTScratch.DynamicSPDPBoundary.boundary_card_le_of_injective
+#print axioms LSTScratch.DynamicSPDPBoundary.boundary_injective_logb_le
+#print axioms LSTScratch.DynamicSPDPBoundary.boundary_logb_le_of_injective
+#print axioms LSTScratch.DynamicSPDPBoundary.bits_sum_le_area
+#print axioms LSTScratch.DynamicSPDPBoundary.boundary_area_capacity
+#print axioms LSTScratch.DynamicSPDPBoundary.landauer_log_identity
+#print axioms LSTScratch.DynamicSPDPBoundary.landauer_reset_lower_bound
+#print axioms LSTScratch.DynamicSPDPBoundary.norBool_eq_norCirc
+#print axioms LSTScratch.DynamicSPDPBoundary.norScan_eq_prefix
+#print axioms LSTScratch.DynamicSPDPBoundary.norScan_computes_norBool
+#print axioms LSTScratch.DynamicSPDPBoundary.nor_factors_through_cut
+#print axioms LSTScratch.DynamicSPDPBoundary.norResume_from_scan
+#print axioms LSTScratch.DynamicSPDPBoundary.sequential_boundary_card
+#print axioms LSTScratch.DynamicSPDPBoundary.sequential_boundary_one_bit
+#print axioms LSTScratch.DynamicSPDPBoundary.sequential_boundary_protocol
+#print axioms LSTScratch.DynamicSPDPBoundary.acceptIndML_eq_acceptML
+#print axioms LSTScratch.DynamicSPDPBoundary.evalML_acceptIndML_eq_norCirc
+#print axioms LSTScratch.DynamicSPDPBoundary.evalML_acceptIndML_eq_acceptInd
+#print axioms LSTScratch.DynamicSPDPBoundary.acceptIndML_rank_ge_sum_choose
+#print axioms LSTScratch.DynamicSPDPBoundary.logb_choose_le_logb_spdpBoundaryRank
+#print axioms LSTScratch.DynamicSPDPBoundary.logb_sum_choose_le_logb_spdpBoundaryRank
+#print axioms LSTScratch.DynamicSPDPBoundary.spdp_boundary_gt_one
+#print axioms LSTScratch.DynamicSPDPBoundary.one_lt_logb_sum_choose
+#print axioms LSTScratch.DynamicSPDPBoundary.choose_ge_quarter_div_pow
+#print axioms LSTScratch.DynamicSPDPBoundary.sum_choose_log_superpoly
+#print axioms LSTScratch.DynamicSPDPBoundary.spdp_boundary_log_superpoly
+#print axioms LSTScratch.DynamicSPDPBoundary.sequential_vs_spdp_separation
+#print axioms LSTScratch.DynamicSPDPBoundary.restricted_observer_separation
+#print axioms LSTScratch.DynamicSPDPBoundary.restricted_observer_scope
