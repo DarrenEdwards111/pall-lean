@@ -34,6 +34,8 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 
 `LSTScratch/SPDPHandshakeRank.lean` builds on that annihilator and on `norCirc`. Multilinear polynomials are coefficient functions on subsets of `Fin N`, and the Definition 12 matrices use unrestricted shifts `|U| ≤ l`. The checker is `LSTScratch/AxiomCheckSPDPHandshake.lean`; the recorded output is `spdp_handshake_axiom_check.out`. Four kernel-checked results are recorded there. First, `annihilator univ (evalML p) = (-1)^N * p univ`, so a handshake with a polynomial whose annihilator is `1` forces a nonzero top coefficient. Second, that top coefficient yields the sharp exact-order bound `spdpRankExact N k l p ≥ ∑_{j = k - min k l}^{k} binom(N,j)` and the sharp cumulative bound `spdpRankCumul N k l p ≥ ∑_{j=0}^{k} binom(N,j)` whenever `k ≤ N`. Third, the acceptance polynomial of `norCirc N` meets these bounds, so the handshake SPDP rank bound does not separate P from NP. Fourth, three claims from arXiv:2512.11820v5 fail: the Lemma 18 row-count `binom(4,1) * 2^1 = 8` is exceeded by `∏_{i<4}(1+x_i)`; deleting the constant term of the two-variable acceptance polynomial strictly increases exact-order rank at `(k,l)=(0,1)`; and the complete unsatisfiable 8-clause instance on three variables still makes `Q_Φ^×(u,z)` vanish. **None of these proofs claim `P ≠ NP`.**
 
+`LSTScratch/DynamicSPDPBoundary.lean` records a restricted-observer comparison for that same linear-size function. An `R`-round boundary transcript with `b r` bits in round `r` has cardinality `2^(∑ b r)`. If `D` configurations inject into that transcript space, then `D ≤ 2^(∑ b r)`, and if `1 ≤ D` then `log₂ D ≤ ∑ b r`. An area-capacity hypothesis `b r ≤ σ · A r` upgrades the bit bound to `log₂ D ≤ σ · ∑ A r`. The identity `k_B T log 2 · log₂ D = k_B T log D` rewrites a Landauer lower bound, and the file states that this rewrite applies only to observers that irreversibly reset `D` distinguishable boundary states; it does not apply to general reversible Turing machines. For `norCirc N`, the sequential machine `state := state && !x_i` computes NOR across every prefix/suffix cut with 2 boundary states, hence 1 bit. The Definition 12 cumulative SPDP rank of the same acceptance polynomial is at least `∑_{j=0}^{k} binom(N,j)` whenever `k ≤ N`, so that cut needs at least `log₂ binom(N,k)` bits. For `1 ≤ k ≤ N` the rank is strictly greater than `1`. For `k ≥ 2`, `N ≥ 4` and `k ≤ N`, the sequential boundary uses 1 bit while the SPDP cut uses strictly more than 1 bit, and in fact at least `log₂ (∑_{j=0}^{k} binom(N,j))` bits. At order `⌊log₂ N⌋` that rank is superpolynomial. The checker is `LSTScratch/AxiomCheckDynamicSPDP.lean`; the recorded output is `dynamic_spdp_axiom_check.out`. **This is a restricted-observer separation for one P-computable function. It does not prove `P ≠ NP`**, because a general polynomial-time algorithm is not forced onto the derivative–coefficient cut.
+
 **None of these proofs claim `P ≠ NP`.** The same limit applies to the circuit-complexity foundations (`LinearNoGo.lean`, `Shannon.lean`, `AC0Deg.lean`, `ParityAC0.lean`; axiom record `circuit_axiom_check.out`) and to the formalisation of Limaye–Srinivasan–Tavenas Theorem 1 (`LSTScratch/Theorem1.lean` and its supporting modules). Those are counting arguments, an `AC⁰` parity lower bound, and a constant-depth algebraic-circuit lower bound for the iterated matrix multiplication polynomial. They do not separate P from NP.
 
 ## Contents
@@ -43,10 +45,11 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Observer–Horizon–Compression duality | `LSTScratch/CircDef.lean`, `LSTScratch/ObserverHorizon.lean`, `LSTScratch/ObserverHorizonCirc.lean`, `LSTScratch/AxiomCheckOH.lean`, `oh_axiom_check.out` |
 | Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Handshake SPDP rank bound and v5 counterexamples | `LSTScratch/SPDPHandshakeRank.lean`, `LSTScratch/AxiomCheckSPDPHandshake.lean`, `spdp_handshake_axiom_check.out` |
+| Restricted-observer boundary capacity and SPDP separation | `LSTScratch/DynamicSPDPBoundary.lean`, `LSTScratch/AxiomCheckDynamicSPDP.lean`, `dynamic_spdp_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, and `SPDPHandshakeRank.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean` and `AxiomCheckSPDPHandshake.lean` are `#print axioms` scripts; they are not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, and `DynamicSPDPBoundary.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckDynamicSPDP.lean` are `#print axioms` scripts; they are not imported by the library root.
 
 ## Build
 
@@ -59,18 +62,20 @@ lake build
 lake env lean LSTScratch/AxiomCheckOH.lean
 lake env lean LSTScratch/AxiomCheckHandshake.lean
 lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean
+lake env lean LSTScratch/AxiomCheckDynamicSPDP.lean
 ```
 
 `lake exe cache get` downloads Mathlib oleans for the pinned commit. Without that cache, `lake build` compiles Mathlib from source.
 
-The eight `#print axioms` lines from `AxiomCheckOH.lean` must each be exactly `[propext, Classical.choice, Quot.sound]`. `oh_axiom_check.out` is that output from the import check below. Each `#print axioms` line from `AxiomCheckHandshake.lean` and from `AxiomCheckSPDPHandshake.lean` must likewise use only that standard set. `handshake_axiom_check.out` and `spdp_handshake_axiom_check.out` are the recorded outputs.
+The eight `#print axioms` lines from `AxiomCheckOH.lean` must each be exactly `[propext, Classical.choice, Quot.sound]`. `oh_axiom_check.out` is that output from the import check below. Each `#print axioms` line from `AxiomCheckHandshake.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckDynamicSPDP.lean` must likewise use only that standard set. `handshake_axiom_check.out`, `spdp_handshake_axiom_check.out`, and `dynamic_spdp_axiom_check.out` are the recorded outputs.
 
 ## Checked on import
 
 With the Mathlib olean cache for `12684b83f9b4fb128b3f0fbe9553b3f6144cb253`:
 
-- `lake build` completed successfully (18483 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `ObserverHandshake`, `AxiomCheckHandshake`, `SPDPHandshakeRank`, `Theorem1`, and the circuit-complexity modules.
+- `lake build` completed successfully (18485 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `ObserverHandshake`, `AxiomCheckHandshake`, `SPDPHandshakeRank`, `DynamicSPDPBoundary`, `Theorem1`, and the circuit-complexity modules.
 - `lake env lean LSTScratch/AxiomCheckOH.lean` printed eight results, each `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
 - `lake env lean LSTScratch/AxiomCheckHandshake.lean` printed eighteen results. Seventeen use `[propext, Classical.choice, Quot.sound]`; `handshake_ring` uses only `[propext]`. No `sorryAx`.
 - `lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean` printed twenty-two results, each `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
+- `lake env lean LSTScratch/AxiomCheckDynamicSPDP.lean` printed thirty-one results. Twenty-eight use `[propext, Classical.choice, Quot.sound]`; `norScan_eq_prefix`, `norScan_computes_norBool`, and `nor_factors_through_cut` use only `[propext, Quot.sound]`. No `sorryAx`.
 - The log has linter warnings only: unused binders `h1`/`h2` in `CircDef.lean`, unused section variables, unused simp arguments in `SPDPHandshakeRank.lean`, and deprecated `dif_pos` / `if_pos` (Lean now prefers `dite_eq_left` / `ite_eq_left`). No error and no `sorry` warning.
