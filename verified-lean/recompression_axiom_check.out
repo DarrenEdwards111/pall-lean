@@ -1,0 +1,24 @@
+'LSTScratch.FullFormRecompression.H_eval_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.H_eval_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.H_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.H_derivative_eval_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.H_derivative_eval_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.L_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.L_smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.L_idem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.L_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.R_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.R_smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.R_idem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.R_eval_bool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.theorem1_derivative_projection' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'LSTScratch.FullFormRecompression.rank0_boolean_agreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.rank0_spdp_matrix_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.rank0_spdp_rank_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.template_boolean_agreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.template_spdp_matrix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LSTScratch.FullFormRecompression.theorem2_diagonal_rank_lower_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
