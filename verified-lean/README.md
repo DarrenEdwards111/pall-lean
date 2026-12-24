@@ -43,10 +43,13 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Observer–Horizon–Compression duality | `LSTScratch/CircDef.lean`, `LSTScratch/ObserverHorizon.lean`, `LSTScratch/ObserverHorizonCirc.lean`, `LSTScratch/AxiomCheckOH.lean`, `oh_axiom_check.out` |
 | Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Handshake SPDP rank bound and v5 counterexamples | `LSTScratch/SPDPHandshakeRank.lean`, `LSTScratch/AxiomCheckSPDPHandshake.lean`, `spdp_handshake_axiom_check.out` |
+| Rank-revision kernel (counterexample, projection identities, boundary ranks, 3-CNF counts) | `LSTScratch/RankRevision.lean`, `LSTScratch/RankRevision/`, `LSTScratch/AxiomCheckRankRevision.lean`, `rank_revision_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, and `SPDPHandshakeRank.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean` and `AxiomCheckSPDPHandshake.lean` are `#print axioms` scripts; they are not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, and `RankRevision.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckRankRevision.lean` are `#print axioms` scripts; they are not imported by the library root.
+
+The rank-revision modules kernel-check the nine-clause counterexample, the history-projection identities `∑_w A(x,w) = 2^t A(x,1/2,…,1/2)` and `Π_t A_M = D` for a unique accepting history, the boundary-block inequalities `rank B_k ≤ Γ_{k,ℓ}(D)` and `rank B_k ≤ rank V`, the separated-expansion and protocol rank bounds, and the strict 3-CNF counts `n+2m+2` variables and `n+8m+4` clauses with three distinct variables per clause. The graph-parity definitions and the product formula for `F_G` are also checked. These files do not claim `P ≠ NP`.
 
 ## Build
 
@@ -59,6 +62,7 @@ lake build
 lake env lean LSTScratch/AxiomCheckOH.lean
 lake env lean LSTScratch/AxiomCheckHandshake.lean
 lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean
+lake env lean LSTScratch/AxiomCheckRankRevision.lean
 ```
 
 `lake exe cache get` downloads Mathlib oleans for the pinned commit. Without that cache, `lake build` compiles Mathlib from source.
@@ -69,7 +73,8 @@ The eight `#print axioms` lines from `AxiomCheckOH.lean` must each be exactly `[
 
 With the Mathlib olean cache for `12684b83f9b4fb128b3f0fbe9553b3f6144cb253`:
 
-- `lake build` completed successfully (18483 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `ObserverHandshake`, `AxiomCheckHandshake`, `SPDPHandshakeRank`, `Theorem1`, and the circuit-complexity modules.
+- `lake build` completed successfully (18497 jobs), including `CircDef`, `ObserverHorizon`, `ObserverHorizonCirc`, `ObserverHandshake`, `AxiomCheckHandshake`, `SPDPHandshakeRank`, `RankRevision`, `Theorem1`, and the circuit-complexity modules.
+- `lake env lean LSTScratch/AxiomCheckRankRevision.lean` printed twenty-four results, each a subset of `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
 - `lake env lean LSTScratch/AxiomCheckOH.lean` printed eight results, each `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
 - `lake env lean LSTScratch/AxiomCheckHandshake.lean` printed eighteen results. Seventeen use `[propext, Classical.choice, Quot.sound]`; `handshake_ring` uses only `[propext]`. No `sorryAx`.
 - `lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean` printed twenty-two results, each `[propext, Classical.choice, Quot.sound]`. No `sorryAx`.
