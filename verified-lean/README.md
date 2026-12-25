@@ -34,6 +34,8 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 
 `LSTScratch/SPDPHandshakeRank.lean` builds on that annihilator and on `norCirc`. Multilinear polynomials are coefficient functions on subsets of `Fin N`, and the Definition 12 matrices use unrestricted shifts `|U| ≤ l`. The checker is `LSTScratch/AxiomCheckSPDPHandshake.lean`; the recorded output is `spdp_handshake_axiom_check.out`. Four kernel-checked results are recorded there. First, `annihilator univ (evalML p) = (-1)^N * p univ`, so a handshake with a polynomial whose annihilator is `1` forces a nonzero top coefficient. Second, that top coefficient yields the sharp exact-order bound `spdpRankExact N k l p ≥ ∑_{j = k - min k l}^{k} binom(N,j)` and the sharp cumulative bound `spdpRankCumul N k l p ≥ ∑_{j=0}^{k} binom(N,j)` whenever `k ≤ N`. Third, the acceptance polynomial of `norCirc N` meets these bounds, so the handshake SPDP rank bound does not separate P from NP. Fourth, three claims from arXiv:2512.11820v5 fail: the Lemma 18 row-count `binom(4,1) * 2^1 = 8` is exceeded by `∏_{i<4}(1+x_i)`; deleting the constant term of the two-variable acceptance polynomial strictly increases exact-order rank at `(k,l)=(0,1)`; and the complete unsatisfiable 8-clause instance on three variables still makes `Q_Φ^×(u,z)` vanish. **None of these proofs claim `P ≠ NP`.**
 
+`LSTScratch/ObserverKt.lean` formalises the finite `K^t` certificates for SAT in the namespace `OH.Ktime`: clocked evaluators, the `2n(n+1)`-bit CNF-with-permissions encoding, prefix witness search, stage failures versus uniform polynomial-time SAT, the unit-clause information threshold, the diagonal reader, and the circuit-size / natural-proofs comparison. The checker is `LSTScratch/AxiomCheckObserverKt.lean`; the recorded output is `observer_kt_axiom_check.out`. **This does not prove `P ≠ NP`.** The remaining existence question is whether the stage failures occur for every bit budget.
+
 **None of these proofs claim `P ≠ NP`.** The same limit applies to the circuit-complexity foundations (`LinearNoGo.lean`, `Shannon.lean`, `AC0Deg.lean`, `ParityAC0.lean`; axiom record `circuit_axiom_check.out`) and to the formalisation of Limaye–Srinivasan–Tavenas Theorem 1 (`LSTScratch/Theorem1.lean` and its supporting modules). Those are counting arguments, an `AC⁰` parity lower bound, and a constant-depth algebraic-circuit lower bound for the iterated matrix multiplication polynomial. They do not separate P from NP.
 
 ## Contents
@@ -43,10 +45,11 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Observer–Horizon–Compression duality | `LSTScratch/CircDef.lean`, `LSTScratch/ObserverHorizon.lean`, `LSTScratch/ObserverHorizonCirc.lean`, `LSTScratch/AxiomCheckOH.lean`, `oh_axiom_check.out` |
 | Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Handshake SPDP rank bound and v5 counterexamples | `LSTScratch/SPDPHandshakeRank.lean`, `LSTScratch/AxiomCheckSPDPHandshake.lean`, `spdp_handshake_axiom_check.out` |
+| Short observers for SAT (`K^t` certificates) | `LSTScratch/ObserverKt.lean`, `LSTScratch/ObserverKt/`, `LSTScratch/AxiomCheckObserverKt.lean`, `observer_kt_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, and `SPDPHandshakeRank.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean` and `AxiomCheckSPDPHandshake.lean` are `#print axioms` scripts; they are not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, and `ObserverKt.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckObserverKt.lean` are `#print axioms` scripts; they are not imported by the library root.
 
 ## Build
 
@@ -59,6 +62,7 @@ lake build
 lake env lean LSTScratch/AxiomCheckOH.lean
 lake env lean LSTScratch/AxiomCheckHandshake.lean
 lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean
+lake env lean LSTScratch/AxiomCheckObserverKt.lean
 ```
 
 `lake exe cache get` downloads Mathlib oleans for the pinned commit. Without that cache, `lake build` compiles Mathlib from source.
