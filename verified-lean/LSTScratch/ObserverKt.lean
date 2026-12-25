@@ -4,3 +4,5 @@
   no custom axioms.
 -/
 import LSTScratch.ObserverKt.Circuits
+import LSTScratch.ObserverKt.Access.SharedFail
+import LSTScratch.ObserverKt.Access.Countermodel

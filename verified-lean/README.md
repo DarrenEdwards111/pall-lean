@@ -46,10 +46,11 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Handshake SPDP rank bound and v5 counterexamples | `LSTScratch/SPDPHandshakeRank.lean`, `LSTScratch/AxiomCheckSPDPHandshake.lean`, `spdp_handshake_axiom_check.out` |
 | Short observers for SAT (`K^t` certificates) | `LSTScratch/ObserverKt.lean`, `LSTScratch/ObserverKt/`, `LSTScratch/AxiomCheckObserverKt.lean`, `observer_kt_axiom_check.out` |
+| SAT observers and input access | `LSTScratch/ObserverAccess.lean`, `LSTScratch/ObserverKt/Access/`, `LSTScratch/AxiomCheckObserverAccess.lean`, `observer_access_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, and `ObserverKt.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckObserverKt.lean` are `#print axioms` scripts; they are not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, `ObserverKt.lean`, and `ObserverAccess.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, `AxiomCheckObserverKt.lean`, and `AxiomCheckObserverAccess.lean` are `#print axioms` scripts; they are not imported by the library root.
 
 ## Build
 

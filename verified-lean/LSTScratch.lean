@@ -38,3 +38,4 @@ import LSTScratch.ObserverHandshake
 import LSTScratch.AxiomCheckHandshake
 import LSTScratch.SPDPHandshakeRank
 import LSTScratch.ObserverKt
+import LSTScratch.ObserverAccess

@@ -1,0 +1,43 @@
+info: mathlib: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/mathlib4
+  new: https://github.com/leanprover-community/mathlib4
+info: plausible: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/plausible
+  new: https://github.com/leanprover-community/plausible
+info: LeanSearchClient: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/LeanSearchClient
+  new: https://github.com/leanprover-community/LeanSearchClient
+info: importGraph: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/import-graph
+  new: https://github.com/leanprover-community/import-graph
+info: proofwidgets: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/ProofWidgets4
+  new: https://github.com/leanprover-community/ProofWidgets4
+info: aesop: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/aesop
+  new: https://github.com/leanprover-community/aesop
+info: Qq: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/quote4
+  new: https://github.com/leanprover-community/quote4
+info: batteries: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover-community/batteries
+  new: https://github.com/leanprover-community/batteries
+info: Cli: remote URL changed
+  old: https://x-access-token:ghs_1210556_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJhdXRobmQiLCJjdHgiOiJweUZmcmZzQkJ3eFU1NWJ4ZW1hcExkcUZnVXMzS1g5bkFUaDhVblpzUEp0dmpQd2ZpMzFMT0ZHZ2lRQV9HbmciLCJleHAiOjE3OTgxNjY5ODMsImlhdCI6MTc5ODE2MzM4MywiaXNzIjoiZ2l0aHViIiwianRpIjoiN2U2YjExZTgtNTQ2Ni00YWVjLTg1YjgtOTUwYjdlYTU3YmM3IiwidmVyIjozfQ.5CPlLKB_QhJ7vAzY-huEWiPzPZuK_6rpbKK3xIKqivleJREjg397ubneswpa9wwS72bRqkl-rz3GdKIN1hE9lw@github.com/leanprover/lean4-cli
+  new: https://github.com/leanprover/lean4-cli
+'OH.Ktime.SAT.Access.phi0_unsat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.phiAlt_sat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.phiAlt_sat_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.Layout.decision_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.no_quadratic_K' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.Layout.shared_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.adaptive_stages' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.hiddenOffset_ge_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.hidden_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.sequential_stages' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.cubic_read_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.finite_initial_segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.delay_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.delay_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.access_countermodel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OH.Ktime.SAT.Access.unbounded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
