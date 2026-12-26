@@ -32,6 +32,8 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 
 `LSTScratch/ObserverHandshake.lean` formalises the finite-difference annihilator `W_T`, the mutual-annihilation handshake, and a threshold-rank obstruction. The checker is `LSTScratch/AxiomCheckHandshake.lean`; the recorded output is `handshake_axiom_check.out`. Kernel-checked facts include linearity and additive-shift invariance of `W_T`, vanishing on functions that miss a coordinate of `T` or that are constants plus univariate sums when `|T| ≥ 2`, `W_T(localScore) = 0` for `k ≥ 2`, and `W_T(acceptInd T) = 1`. The ring-level and pointwise handshakes show that complementary vanishing forces the two observers to agree. For `k ≥ 2`, `localScore k` and `acceptInd univ` agree on the accepting inputs and satisfy one-sided compatibility, but their annihilator readings are `0` and `1`. The acceptance indicator is the `{0,1}`-truth table of `norCirc k`, a Boolean circuit with exactly `k` gates. **This obstruction does not prove `P ≠ NP`:** `W_T = 1` already occurs for linear-size P/poly circuits, so that reading cannot by itself separate P from NP.
 
+`LSTScratch/ObserverMessages.lean` formalises *Two observers and the cost of a handshake* in the namespace `OH.Ktime.SAT`: the individual observer target and prefix-walk search, the two-observer handshake family, the communication square bound, the matching constructions, the `n = 96` counting bound, the direct joint-observer counterexample, and the multi-pass streaming corollary. The checker is `LSTScratch/AxiomCheckObserverMessages.lean`; the recorded output is `observer_messages_axiom_check.out`. **This does not prove `P ≠ NP`.** The unrestricted computational lower bound remains open.
+
 `LSTScratch/SPDPHandshakeRank.lean` builds on that annihilator and on `norCirc`. Multilinear polynomials are coefficient functions on subsets of `Fin N`, and the Definition 12 matrices use unrestricted shifts `|U| ≤ l`. The checker is `LSTScratch/AxiomCheckSPDPHandshake.lean`; the recorded output is `spdp_handshake_axiom_check.out`. Four kernel-checked results are recorded there. First, `annihilator univ (evalML p) = (-1)^N * p univ`, so a handshake with a polynomial whose annihilator is `1` forces a nonzero top coefficient. Second, that top coefficient yields the sharp exact-order bound `spdpRankExact N k l p ≥ ∑_{j = k - min k l}^{k} binom(N,j)` and the sharp cumulative bound `spdpRankCumul N k l p ≥ ∑_{j=0}^{k} binom(N,j)` whenever `k ≤ N`. Third, the acceptance polynomial of `norCirc N` meets these bounds, so the handshake SPDP rank bound does not separate P from NP. Fourth, three claims from arXiv:2512.11820v5 fail: the Lemma 18 row-count `binom(4,1) * 2^1 = 8` is exceeded by `∏_{i<4}(1+x_i)`; deleting the constant term of the two-variable acceptance polynomial strictly increases exact-order rank at `(k,l)=(0,1)`; and the complete unsatisfiable 8-clause instance on three variables still makes `Q_Φ^×(u,z)` vanish. **None of these proofs claim `P ≠ NP`.**
 
 **None of these proofs claim `P ≠ NP`.** The same limit applies to the circuit-complexity foundations (`LinearNoGo.lean`, `Shannon.lean`, `AC0Deg.lean`, `ParityAC0.lean`; axiom record `circuit_axiom_check.out`) and to the formalisation of Limaye–Srinivasan–Tavenas Theorem 1 (`LSTScratch/Theorem1.lean` and its supporting modules). Those are counting arguments, an `AC⁰` parity lower bound, and a constant-depth algebraic-circuit lower bound for the iterated matrix multiplication polynomial. They do not separate P from NP.
@@ -43,10 +45,11 @@ That direction is formalised in `LSTScratch/ObserverHorizon.lean` and `LSTScratc
 | Observer–Horizon–Compression duality | `LSTScratch/CircDef.lean`, `LSTScratch/ObserverHorizon.lean`, `LSTScratch/ObserverHorizonCirc.lean`, `LSTScratch/AxiomCheckOH.lean`, `oh_axiom_check.out` |
 | Observer handshake and threshold-rank obstruction | `LSTScratch/ObserverHandshake.lean`, `LSTScratch/AxiomCheckHandshake.lean`, `handshake_axiom_check.out` |
 | Handshake SPDP rank bound and v5 counterexamples | `LSTScratch/SPDPHandshakeRank.lean`, `LSTScratch/AxiomCheckSPDPHandshake.lean`, `spdp_handshake_axiom_check.out` |
+| Two observers and the cost of a handshake | `LSTScratch/ObserverMessages.lean`, `LSTScratch/ObserverKt/`, `LSTScratch/AxiomCheckObserverMessages.lean`, `observer_messages_axiom_check.out` |
 | Circuit-complexity foundations | `LSTScratch/LinearNoGo.lean`, `LSTScratch/Shannon.lean`, `LSTScratch/AC0Deg.lean`, `LSTScratch/ParityAC0.lean`, `circuit_axiom_check.out` |
 | LST Theorem 1 (superpolynomial constant-depth algebraic circuit lower bound for IMM) | `LSTScratch/Theorem1.lean` and the supporting modules imported by `LSTScratch.lean` |
 
-`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, and `SPDPHandshakeRank.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean` and `AxiomCheckSPDPHandshake.lean` are `#print axioms` scripts; they are not imported by the library root.
+`LSTScratch.lean` imports the Theorem 1 chain, the circuit-complexity files, the Observer–Horizon modules, `ObserverHandshake.lean`, `AxiomCheckHandshake.lean`, `SPDPHandshakeRank.lean`, and `ObserverMessages.lean`, so `lake build` elaborates all of them. `AxiomCheckOH.lean`, `AxiomCheckSPDPHandshake.lean`, and `AxiomCheckObserverMessages.lean` are `#print axioms` scripts; they are not imported by the library root.
 
 ## Build
 
@@ -59,6 +62,7 @@ lake build
 lake env lean LSTScratch/AxiomCheckOH.lean
 lake env lean LSTScratch/AxiomCheckHandshake.lean
 lake env lean LSTScratch/AxiomCheckSPDPHandshake.lean
+lake env lean LSTScratch/AxiomCheckObserverMessages.lean
 ```
 
 `lake exe cache get` downloads Mathlib oleans for the pinned commit. Without that cache, `lake build` compiles Mathlib from source.
